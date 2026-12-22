@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gym Diary – dziennik treningowy na Androida</title>
+<meta name="description" content="Gym Diary: dziennik treningowy na siłownię. Poprzedni wynik zawsze przed oczami, minutnik przerwy, tryb obwodowy, zdjęcia maszyn i statystyki progresu.">
+<meta property="og:title" content="Gym Diary – dziennik treningowy">
+<meta property="og:description" content="Wiesz, co dźwignąłeś ostatnio. I czy idziesz do przodu.">
+<meta property="og:image" content="icon.png">
+<link rel="icon" href="favicon.png">
+<style>
+@font-face{font-family:Oswald;font-weight:700;font-display:swap;src:url(oswald-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Oswald;font-weight:700;font-display:swap;src:url(oswald-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-024F}
+:root{--red:#d62828;--ink:#141414;--mut:#5f5f5f;--card:#f4f4f3;--yel:#ffc300;--bg:#fff}
+@media(prefers-color-scheme:dark){:root{--ink:#f2f2f2;--mut:#a3a3a3;--card:#1f1f1f;--bg:#141414}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,"Roboto Condensed","Arial Narrow",Impact,sans-serif;font-weight:700;line-height:1.05;margin:0}
+a{color:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+[data-l="en"]{display:none}html[lang=en] [data-l="pl"]{display:none}html[lang=en] [data-l="en"]{display:revert}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--red);color:#fff;padding:18px 0 0;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font:700 24px Oswald,sans-serif;text-transform:uppercase;text-decoration:none}
+.brand img{width:44px;height:44px}
+.brand span{color:var(--ink)}
+@media(prefers-color-scheme:dark){.brand span{color:#141414}}
+#lang{background:none;border:1.5px solid rgba(255,255,255,.75);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;font:600 15px system-ui,sans-serif;cursor:pointer}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:end;margin-top:28px}
+.hero h1{font-size:clamp(40px,7vw,72px);text-transform:uppercase}
+.hero h1 span{color:#141414}
+.lead{font-size:clamp(18px,2.2vw,22px);max-width:34ch;margin:16px 0 24px;opacity:.95}
+.dl{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;background:#141414;color:#fff;text-decoration:none;border-radius:14px;padding:14px 22px;font-weight:700;font-size:19px;min-height:56px}
+.dl small{font-weight:400;font-size:14px;opacity:.8}
+.dl:focus-visible,#lang:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.note{font-size:14px;opacity:.85;margin:12px 0 28px}
+.phones{display:flex;gap:16px;justify-content:center;align-items:flex-end}
+.phone{width:min(240px,42%);border-radius:28px 28px 0 0;border:8px solid #141414;border-bottom:0;overflow:hidden;background:#141414;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.phone img{display:block;width:100%;height:auto}
+.phone.b{transform:translateY(-30px)}
+@media(max-width:760px){.hgrid{grid-template-columns:1fr}.phones{margin-top:8px}}
+</style>
+<header class="hero">
+ <div class="wrap">
+  <div class="top"><a class="brand" href="#"><img src="logo-mark.png" alt="">Gym <span>Diary</span></a><button id="lang" aria-label="Language / Język">EN</button></div>
+  <div class="hgrid">
+   <div>
+    <h1 data-l="pl">Wiesz, co dźwignąłeś <span>ostatnio.</span></h1>
+    <h1 data-l="en">Know what you lifted <span>last time.</span></h1>
+    <p class="lead" data-l="pl">Dziennik treningowy na siłownię, który podpowiada poprzedni wynik i mówi wprost, czy robisz postęp.</p>
+    <p class="lead" data-l="en">A gym workout log that shows your previous result and tells you plainly whether you are making progress.</p>
+    <a class="dl" id="dl" href="https://github.com/modrzewski/gym-diary/releases/latest"><span data-l="pl">Pobierz na Androida</span><span data-l="en">Download for Android</span><small id="dlinfo">APK</small></a>
+    <p class="note"><span data-l="pl">Bez zakładania konta · po polsku i angielsku</span><span data-l="en">No account needed · Polish and English</span></p>
+   </div>
+   <div class="phones">
+    <div class="phone"><img data-src="list" alt="" width="390" height="844"></div>
+    <div class="phone b"><img data-src="circuit" alt="" width="390" height="844"></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<style>
+.feat{padding:64px 0}
+.feat h2{font-size:clamp(32px,4.5vw,48px);max-width:20ch}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:32px}
+.f{background:var(--card);border-radius:18px;padding:22px}
+.f h3{font-size:24px;margin-bottom:8px}
+.f p{margin:0;color:var(--mut)}
+.f .k{display:inline-block;background:var(--red);color:#fff;border-radius:8px;padding:2px 9px;font:700 15px Oswald,sans-serif;margin-bottom:10px}
+</style>
+<section class="feat"><div class="wrap">
+ <h2 data-l="pl">Wszystko, czego potrzebujesz między seriami</h2>
+ <h2 data-l="en">Everything you need between sets</h2>
+ <div class="fgrid" id="feats"></div>
+</div></section>
+
+<style>
+.show{background:#141414;color:#fff;padding:64px 0}
+.show h2{font-size:clamp(32px,4.5vw,48px)}
+.show p.s{color:#bdbdbd;max-width:60ch}
+.strip{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:28px 2px 8px}
+.strip figure{flex:none;width:min(260px,72vw);margin:0;scroll-snap-align:start}
+.strip img{width:100%;height:auto;border-radius:20px;display:block;border:6px solid #2a2a2a}
+.strip figcaption{margin-top:10px;font-size:15px;color:#d0d0d0}
+</style>
+<section class="show"><div class="wrap">
+ <h2 data-l="pl">Tak to wygląda</h2><h2 data-l="en">See it in action</h2>
+ <p class="s" data-l="pl">Przewiń w bok. Zrzuty ekranu z przykładowymi danymi.</p>
+ <p class="s" data-l="en">Scroll sideways. Screenshots with sample data.</p>
+ <div class="strip" id="strip"></div>
+</div></section>
+
+<style>
+.inst{padding:64px 0}
+.inst h2{font-size:clamp(32px,4.5vw,48px)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px;margin-top:28px;counter-reset:s}
+.step{border-top:5px solid var(--red);padding-top:14px}
+.step b{display:block;font:700 22px Oswald,sans-serif;margin-bottom:6px}
+.step p{margin:0;color:var(--mut)}
+.box{background:var(--card);border-radius:18px;padding:20px 22px;margin-top:28px}
+.box p{margin:6px 0}
+</style>
+<section class="inst" id="install"><div class="wrap">
+ <h2 data-l="pl">Jak zainstalować</h2><h2 data-l="en">How to install</h2>
+ <div class="steps" id="steps"></div>
+ <div class="box">
+  <p data-l="pl"><b>Aktualizacje:</b> gdy pojawi się nowa wersja, aplikacja sama Ci o tym powie. Nową wersję instalujesz na starą — Twoje treningi zostają.</p>
+  <p data-l="en"><b>Updates:</b> when a new version is out, the app tells you. Install it over the old one — your workouts stay.</p>
+  <p data-l="pl"><b>Prywatność:</b> treningi są tylko w Twoim telefonie. Anonimowe statystyki użycia wysyłamy wyłącznie za Twoją zgodą. <a href="privacy.html">Polityka prywatności</a></p>
+  <p data-l="en"><b>Privacy:</b> workouts stay on your phone. Anonymous usage statistics are sent only with your consent. <a href="privacy.html">Privacy policy</a></p>
+ </div>
+</div></section>
+
+<style>
+footer{background:var(--red);color:#fff;padding:28px 0;font-size:15px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+footer a{color:#fff}
+</style>
+<footer><div class="wrap"><span>© 2026 Gym Diary</span><span><a href="privacy.html" data-l="pl">Polityka prywatności</a><a href="privacy.html" data-l="en">Privacy policy</a></span></div></footer>
+
+<script>
+{
+const F={pl:[
+ ['↑ ↓','Poprzedni wynik zawsze przed oczami','Przy każdym ćwiczeniu na szaro widać ciężar i powtórzenia z ostatniego razu. Strzałka od razu pokazuje, czy jest lepiej.'],
+ ['▶ ⏸','Trening od startu do mety','Dodaj ćwiczenia, stuknij Start — aplikacja zapisze godzinę i włączy licznik. Pauza, wznowienie, zakończenie.'],
+ ['1:30','Minutnik przerwy','Stuknij numer serii, a ruszy odliczanie. Telefon zawibruje, gdy czas wracać. Ekran nie gaśnie w trakcie treningu.'],
+ ['R1→R2','Tryb obwodowy','Stacja po stacji bez przerw, a po rundzie odliczanie. Na kolejną rundę propozycja ciężaru i powtórzeń, np. +20% / −15%.'],
+ ['FOTO','Zdjęcie i opis maszyny','Zrób zdjęcie maszyny i dopisz ustawienia, np. „siedzisko 4”. Następnym razem od razu wiesz, gdzie iść.'],
+ ['BAZA','Plany treningowe','Zacznij trening z planu albo powtórz ostatni jednym stuknięciem. Ćwiczenia, opisy i tryb wczytają się same.'],
+ ['%','Statystyki, które coś mówią','Obecność tydzień po tygodniu, czas na siłowni i wykres progresu każdego ćwiczenia z oceną: dobry, powolny, stagnacja.'],
+ ['ZIP','Trenuj ze znajomymi','Wyślij trening WhatsAppem albo jako plik ze zdjęciami. Znajomy doda go u siebie jednym stuknięciem.']],
+en:[
+ ['↑ ↓','Your last result, always in view','Each exercise shows last time\'s weight and reps in grey. An arrow tells you at once whether you did better.'],
+ ['▶ ⏸','Workout from start to finish','Add exercises, tap Start — the app records the time and runs a timer. Pause, resume, finish.'],
+ ['1:30','Rest timer','Tap the set number and the countdown starts. Your phone vibrates when it is time to go. The screen stays on.'],
+ ['R1→R2','Circuit mode','Station after station without breaks, then a countdown after each round. Suggested weight and reps for the next round, e.g. +20% / −15%.'],
+ ['PHOTO','Machine photo and notes','Snap the machine and note the setting, e.g. “seat 4”. Next time you know exactly where to go.'],
+ ['LIB','Workout plans','Start from a plan or repeat your last workout with one tap. Exercises, notes and mode load automatically.'],
+ ['%','Stats that mean something','Attendance week by week, gym time and a progress chart for every exercise with a verdict: good, slow, plateau.'],
+ ['ZIP','Train with friends','Send a workout via WhatsApp or as a file with photos. Your friend adds it with one tap.']]};
+const SH={pl:[['list','Lista treningów'],['base','Nowy trening: z planu albo od zera'],['circuit','Obwód: stacja po stacji'],['rest','Przerwa po rundzie'],['stats','Statystyki i obecność'],['progress','Progres ćwiczeń']],
+ en:[['list','Your workouts'],['base','New workout: from a plan or from scratch'],['circuit','Circuit: station by station'],['rest','Rest after a round'],['stats','Stats and attendance'],['progress','Exercise progress']]};
+const ST={pl:[['Pobierz plik','Stuknij „Pobierz na Androida” na telefonie. Plik ma ok. 6 MB.'],['Zezwól na instalację','Android zapyta o zgodę na instalację z przeglądarki — zezwól.'],['Zainstaluj','Jeśli pojawi się ostrzeżenie Play Protect, wybierz „Więcej szczegółów” → „Zainstaluj mimo to”.'],['Trenuj','Otwórz Gym Diary i stuknij „+ Nowy trening”.']],
+ en:[['Download the file','Tap “Download for Android” on your phone. The file is about 6 MB.'],['Allow the install','Android asks permission to install from your browser — allow it.'],['Install','If Play Protect warns you, choose “More details” → “Install anyway”.'],['Train','Open Gym Diary and tap “+ New workout”.']]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang='pl';try{lang=localStorage.getItem('gd-site-lang')||((navigator.language||'pl').toLowerCase().startsWith('pl')?'pl':'en')}catch{}
+let rel=null;
+function render(){
+ document.documentElement.lang=lang; document.getElementById('lang').textContent=lang==='pl'?'EN':'PL';
+ document.getElementById('feats').innerHTML=F[lang].map(([k,h,p])=>`<div class="f"><span class="k">${esc(k)}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('');
+ document.getElementById('strip').innerHTML=SH[lang].map(([f,c])=>`<figure><img src="img/${lang}-${f}.jpg" alt="${esc(c)}" width="390" height="844" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join('');
+ document.getElementById('steps').innerHTML=ST[lang].map(([b,p])=>`<div class="step"><b>${esc(b)}</b><p>${esc(p)}</p></div>`).join('');
+ document.querySelectorAll('img[data-src]').forEach(i=>{i.src=`img/${lang}-${i.dataset.src}.jpg`});
+ const info=document.getElementById('dlinfo');
+ info.textContent=rel?`${lang==='pl'?'Wersja':'Version'} ${rel.v} · APK · ${rel.mb} MB`:'APK';
+}
+document.getElementById('lang').onclick=()=>{lang=lang==='pl'?'en':'pl';try{localStorage.setItem('gd-site-lang',lang)}catch{}render()};
+render();
+fetch('https://api.github.com/repos/modrzewski/gym-diary/releases/latest').then(r=>r.ok?r.json():null).then(j=>{
+ const a=j&&(j.assets||[]).find(x=>/\.apk$/i.test(x.name)); if(!a)return;
+ if(/^https:\/\//.test(a.browser_download_url))document.getElementById('dl').href=a.browser_download_url;
+ rel={v:String(j.tag_name||'').replace(/^v/,''),mb:(a.size/1048576).toFixed(1).replace('.',lang==='pl'?',':'.')}; render();
+}).catch(()=>{});
+}
+</script>
+</body>
+</html>
