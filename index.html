@@ -38,6 +38,7 @@ a{color:inherit}
 .hero h1 span{color:#141414}
 .lead{font-size:clamp(18px,2.2vw,22px);max-width:34ch;margin:16px 0 24px;opacity:.95}
 .dl{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;background:#141414;color:#fff;text-decoration:none;border-radius:14px;padding:14px 22px;font-weight:700;font-size:19px;min-height:56px}
+.dls{display:flex;flex-wrap:wrap;gap:12px}.dl.ios{background:#fff;color:#141414}
 .dl small{font-weight:400;font-size:14px;opacity:.8}
 .dl:focus-visible,#lang:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 .note{font-size:14px;opacity:.85;margin:12px 0 28px}
@@ -56,7 +57,7 @@ a{color:inherit}
     <h1 data-l="en">Know what you lifted <span>last time.</span></h1>
     <p class="lead" data-l="pl">Dziennik treningowy na siłownię, który podpowiada poprzedni wynik i mówi wprost, czy robisz postęp.</p>
     <p class="lead" data-l="en">A gym workout log that shows your previous result and tells you plainly whether you are making progress.</p>
-    <a class="dl" id="dl" href="https://github.com/modrzewski/gym-diary/releases/latest"><span data-l="pl">Pobierz na Androida</span><span data-l="en">Download for Android</span><small id="dlinfo">APK</small></a>
+    <div class="dls"><a class="dl" id="dl" href="https://github.com/modrzewski/gym-diary/releases/latest"><span data-l="pl">Pobierz na Androida</span><span data-l="en">Download for Android</span><small id="dlinfo">APK</small></a><a class="dl ios" id="dlios" href="app/"><span data-l="pl">Otwórz na iPhonie</span><span data-l="en">Open on iPhone</span><small><span data-l="pl">w Safari · dodaj do ekranu</span><span data-l="en">in Safari · add to Home Screen</span></small></a></div>
     <p class="note"><span data-l="pl">Bez zakładania konta · po polsku i angielsku</span><span data-l="en">No account needed · Polish and English</span></p>
    </div>
    <div class="phones">
@@ -107,10 +108,18 @@ a{color:inherit}
 .step p{margin:0;color:var(--mut)}
 .box{background:var(--card);border-radius:18px;padding:20px 22px;margin-top:28px}
 .box p{margin:6px 0}
+.box h3{font-size:24px;margin:0 0 6px}
 </style>
 <section class="inst" id="install"><div class="wrap">
  <h2 data-l="pl">Jak zainstalować</h2><h2 data-l="en">How to install</h2>
  <div class="steps" id="steps"></div>
+ <div class="box" id="iphone">
+  <h3 data-l="pl">iPhone</h3><h3 data-l="en">iPhone</h3>
+  <p data-l="pl">Na iPhonie Gym Diary działa jako aplikacja webowa: <b>1.</b> otwórz <a href="app/">modrzewski.github.io/Gym-diary/app</a> w <b>Safari</b>, <b>2.</b> stuknij „Udostępnij” (kwadrat ze strzałką), <b>3.</b> wybierz „Do ekranu początkowego”. Ikona pojawi się obok innych aplikacji, a Gym Diary będzie działać bez internetu. Aktualizuje się sama.</p>
+  <p data-l="en">On iPhone, Gym Diary runs as a web app: <b>1.</b> open <a href="app/">modrzewski.github.io/Gym-diary/app</a> in <b>Safari</b>, <b>2.</b> tap Share (the square with an arrow), <b>3.</b> choose “Add to Home Screen”. The icon appears next to your other apps and Gym Diary works offline. It updates itself.</p>
+  <p data-l="pl">Treningi są zapisane w telefonie, w tej aplikacji. Co jakiś czas zrób kopię: Statystyki → Kopia zapasowa → plik ZIP.</p>
+  <p data-l="en">Workouts are stored on your phone, in this app. Make a backup now and then: Stats → Backup → ZIP file.</p>
+ </div>
  <div class="box">
   <p data-l="pl"><b>Aktualizacje:</b> gdy pojawi się nowa wersja, aplikacja sama Ci o tym powie. Nową wersję instalujesz na starą — Twoje treningi zostają.</p>
   <p data-l="en"><b>Updates:</b> when a new version is out, the app tells you. Install it over the old one — your workouts stay.</p>
