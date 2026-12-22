@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d62828">
+<title>Gym Diary</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gym Diary">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+@font-face{font-family:Oswald;font-weight:700;font-display:swap;src:url(oswald-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Oswald;font-weight:700;font-display:swap;src:url(oswald-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-024F}
+:root{--bg:#fff;--ink:#141414;--mut:#666;--line:#e3e3e3;--card:#f4f4f3;--red:#d62828;--blue:#1f4e9e;--yel:#ffc300;--up:#137a3a;--down:#c0262d;--ph:#b0b0b0;--loadbg:#fff1bd;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--ink:#f2f2f2;--mut:#9a9a9a;--line:#2e2e2e;--card:#1f1f1f;--blue:#6f9cf0;--up:#4ade80;--down:#ff7a7a;--ph:#5e5e5e;--loadbg:#3a3112;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Oswald","Roboto Condensed","Arial Narrow",Impact,sans-serif;font-weight:700;line-height:1.05;margin:0;letter-spacing:.2px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 16px;font-weight:600;background:none}
+button:disabled{opacity:.5}
+input,textarea{font-size:16px;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:0 10px;width:100%}
+textarea{padding:10px;min-height:90px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px}
+.last{font-size:14px;color:var(--mut);margin:8px 0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--red);color:#fff;padding-top:env(safe-area-inset-top)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--red);z-index:30}
+header .wrap{padding-top:18px}
+header h1{font-size:clamp(32px,8vw,48px);text-transform:uppercase;display:flex;align-items:center;gap:12px}
+header h1 span{color:#141414}
+header h1 img{margin:-4px -6px -4px -10px}
+#sum{margin:4px 0 14px;opacity:.92;font-size:15px}
+nav{display:flex;gap:4px}
+nav button{color:#fff;border-radius:10px 10px 0 0;font-size:17px;opacity:.85}
+nav .lang{margin-left:auto;border:1.5px solid rgba(255,255,255,.7);border-radius:10px;min-height:36px;padding:0 12px;font-size:15px;align-self:center;margin-bottom:6px;opacity:1}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink);opacity:1}
+main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:18px 0}
+.bar h2{font-size:28px}
+.pri{background:var(--red);color:#fff}
+.sec{background:var(--card)}
+.ghost{color:var(--mut);padding:0 8px}
+.big{min-height:56px;font-size:18px}
+.live{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;margin:16px 0 0;width:100%;text-align:left}
+.live b{font-family:"Oswald","Roboto Condensed",sans-serif;font-size:24px;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:8px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:6px;align-items:stretch;margin-bottom:10px}
+.srow .sess{margin:0}
+.trash{background:var(--card);border-radius:14px;padding:0;display:grid;place-items:center;color:var(--mut)}
+.trash svg{width:22px;height:22px}
+#flash button{color:var(--yel);font-weight:700;margin-left:8px;min-height:36px;padding:0 10px}
+.sess{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);padding:12px 14px;margin-bottom:10px;border-radius:14px;font-weight:400}
+.day{text-align:center;line-height:1}
+.day b{display:block;font:700 30px "Oswald","Roboto Condensed",sans-serif}
+.day span{font-size:13px;color:var(--mut)}
+.sess h3{font-size:22px}
+.sess p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.sess .meta{text-align:right;font-size:13px;max-width:84px}
+.empty{text-align:center;padding:40px 18px;background:var(--card);border-radius:16px}
+.empty h2{font-size:34px;margin-bottom:8px}
+.empty p{max-width:46ch;margin:0 auto 18px}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.grid2 .full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.chip{min-height:36px;padding:0 13px;background:var(--card);border-radius:99px;font-weight:500;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips:empty{display:none}
+.set input.auto{border-style:dashed;border-color:var(--mut)}
+.load{width:100%;background:var(--loadbg);text-align:left;font-weight:500;margin-top:10px;padding:10px 14px}
+.warn{background:var(--loadbg);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:14px}
+.warn button{margin-top:6px}
+.ex{background:var(--card);border-radius:16px;padding:14px;margin:14px 0}
+.exh{display:flex;gap:6px;align-items:center}
+.exh .no{font:700 22px "Oswald","Roboto Condensed",sans-serif;color:var(--red);width:26px;text-align:center;flex:none}
+.exh input{font-weight:600}
+.last b{color:var(--ink);font-weight:600}
+.last .chip{background:var(--bg);margin-left:4px;min-height:32px;font-size:13px}
+.set,.colh{display:grid;grid-template-columns:32px minmax(0,1fr) 12px minmax(0,1fr) 70px 32px;gap:6px;align-items:center}
+.colh{font-size:12px;color:var(--mut);text-align:center;margin-top:10px}
+.set{margin-top:6px}
+.set .n{font:600 16px "Oswald","Roboto Condensed",sans-serif;color:var(--mut);text-align:center}
+.set input{text-align:center;padding:0 4px}
+input::placeholder{color:var(--ph);opacity:1}
+.ind{font-size:12px;font-weight:600;text-align:center;line-height:1.2}
+.up{color:var(--up)}.down{color:var(--down)}.eq{color:var(--mut)}
+.x{min-height:36px;width:36px;padding:0;color:var(--mut);font-size:22px;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.addex{width:100%;border:2px dashed var(--line);background:none;min-height:56px;font-size:17px}
+.foot{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;border-top:1px solid var(--line);margin-top:16px}
+.mainbtns{display:flex;gap:8px;grid-column:-2/-1}.mainbtns button{white-space:nowrap}
+.foot:has(#addex2[hidden]) .mainbtns{grid-column:1/-1}.mainbtns #save{flex:1}
+#save.pause{background:var(--ink);color:var(--bg)}
+.note{min-height:38px;font-size:15px;margin-top:6px;border-style:dashed}
+.set .n{min-height:36px;height:36px;width:32px;padding:0;border-radius:50%;background:var(--bg);border:1.5px solid var(--line);color:var(--mut);font:600 15px "Oswald","Roboto Condensed",sans-serif}
+.set .n.done{background:var(--up);border-color:var(--up);color:#fff}
+.set.isdone input{background:var(--card)}
+.ex.cur{outline:3px solid var(--red);outline-offset:2px}
+.set.cur input{border-color:var(--red);border-width:2px}
+.cfg{background:var(--card);border-radius:14px;padding:10px 14px;margin-top:8px}
+.cfg label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:15px;color:var(--ink);margin:6px 0}
+.cfg .pair{display:flex;gap:6px}
+select{font:inherit;font-size:16px;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:0 8px}
+#runner{position:sticky;top:env(safe-area-inset-top);z-index:5}
+.runner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--red);color:#fff;border-radius:14px;padding:10px 12px 10px 16px;margin-top:8px}
+.runner.rdone{flex-wrap:wrap}.runner .rbtns{display:flex;gap:8px;width:100%}.runner .rbtns button{flex:1;min-height:48px}.runner .rbtns .sec{background:rgba(0,0,0,.25);color:#fff;border:1px solid rgba(255,255,255,.5)}
+.appver{text-align:center;color:var(--muted,#888);font-size:13px;margin:18px 0 6px}
+.runner .rn{opacity:.85;font-size:14px}
+.runner .pri{background:#fff;color:var(--red);min-height:48px;white-space:nowrap}
+#rest{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:8;background:var(--blue);color:#fff;border-radius:16px;padding:12px 16px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#rest.over{background:var(--up)}
+.rbar{position:absolute;left:0;top:0;height:4px;background:rgba(255,255,255,.7)}
+.rtop{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.rtop b{font:700 40px/1 "Oswald","Roboto Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.rbtns{display:flex;gap:8px;margin-top:8px}.rbtns button{flex:1;background:rgba(255,255,255,.18);color:#fff;min-height:40px}
+#msg{grid-column:1/-1;font-size:14px;color:var(--down)}
+#msg:empty{display:none}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0}
+.tile{background:var(--card);border-radius:14px;padding:14px}
+.tile b{display:block;font:700 36px/1 "Oswald","Roboto Condensed",sans-serif}
+.tile span{font-size:14px;color:var(--mut)}
+.tile.hi{background:var(--yel);color:#141414}.tile.hi span{color:#3d3d3d}
+h2.s{font-size:26px;margin:30px 0 12px}
+.weeks,.wkl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.weeks{align-items:end;height:130px;border-bottom:1px solid var(--line)}
+.wk{background:var(--blue);border-radius:4px 4px 0 0;min-height:2px;text-align:center;color:#fff;font-size:12px;font-weight:600}
+.wk.zero{background:var(--line)}
+.wkl{font-size:11px;color:var(--mut);text-align:center;margin-top:4px}
+.verdict{padding:16px;border-radius:14px;background:var(--card);border-left:6px solid var(--mut)}
+.verdict.good{border-color:var(--up)}.verdict.bad{border-color:var(--down)}.verdict.mid{border-color:var(--yel)}
+.verdict h3{font-size:26px;margin-bottom:4px}
+.verdict p{margin:4px 0 0}
+.prog{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;background:var(--card);border-radius:12px;padding:10px 14px;margin-bottom:8px;font-weight:400}
+.prog h3{font-size:20px}
+.prog .tag{font-weight:600;font-size:14px;align-self:center}
+.prog p{grid-column:1/-1;margin:0;font-size:14px;color:var(--mut)}
+.prog[aria-pressed=true]{outline:2px solid var(--ink)}
+.chartc{background:var(--card);border-radius:14px;padding:14px;margin:12px 0}
+.chartc h3{font-size:22px}
+#chart{width:100%;height:220px;display:block;margin-top:6px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)}.chk input{width:22px;height:22px;min-height:0}
+.ph{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:10px;background:var(--bg);border:1.5px dashed var(--line);color:var(--mut);display:grid;place-items:center;overflow:hidden}
+.ph.has{border-style:solid;border-color:var(--ink)}.ph img,.rimg img{width:100%;height:100%;object-fit:cover;display:block}
+.runner .rimg{flex:none;width:56px;height:56px;min-height:56px;padding:0;border-radius:10px;overflow:hidden;border:2px solid #fff}
+.runner .rtxt{flex:1}
+#sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sbox{background:var(--bg);color:var(--ink);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.shead h3{font-size:24px}
+.sbox img.big{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:var(--card);display:block}
+.sbox h4{font:700 18px "Oswald","Roboto Condensed",sans-serif;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.pitem{width:100%;text-align:left;background:var(--card);border-radius:12px;padding:10px 14px;margin-bottom:8px;display:grid;gap:2px;font-weight:400}
+.pitem b{font:600 19px "Oswald","Roboto Condensed",sans-serif}.pitem span{font-size:14px;color:var(--mut)}
+.prow{display:flex;gap:8px;margin-bottom:8px}
+.opts{display:grid;gap:10px}
+.types{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.types .chip{min-height:34px;font-size:13px}
+#exl{margin-top:8px}
+.pick{width:100%;display:grid;grid-template-columns:48px minmax(0,1fr) 28px;gap:10px;align-items:center;text-align:left;background:var(--card);border-radius:12px;padding:8px 10px;margin-bottom:8px;font-weight:400;border:2px solid transparent}
+.pick.on{border-color:var(--red)}.pick:disabled{opacity:.45}
+.pick img,.pick .noimg{width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--bg);display:block}
+.pick .pt{display:grid;gap:1px}.pick b{font-weight:600}.pick .pt span{font-size:13px;color:var(--mut)}
+.pick .tick{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:#fff;font-weight:700}
+.pick.on .tick{background:var(--red);border-color:var(--red)}
+.pickfoot{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:var(--bg);padding:10px 0 4px}.pickfoot button{width:100%}
+.opts button{text-align:left;padding:12px 14px;display:grid;gap:2px}.opts span{font-weight:400;font-size:14px;color:var(--mut)}
+.upd{background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 16px;margin-top:16px}
+.upd b{font:700 20px "Oswald","Roboto Condensed",sans-serif}.upd p{margin:4px 0 0;font-size:15px;opacity:.9}
+.upd .pri{background:var(--red);color:#fff}.upd .ghost{color:var(--bg);opacity:.8}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;font-weight:600;text-decoration:none}
+.inc{background:var(--loadbg);border-radius:16px;padding:16px;margin-top:16px}
+.inc h3{font-size:24px}
+.inc ol{margin:8px 0;padding-left:22px;font-size:15px}
+#flash{display:flex;align-items:center;justify-content:space-between;position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:15px;z-index:9}
+details{background:var(--card);border-radius:14px;padding:4px 14px;margin:20px 0}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1 class="brand"><img src="logo-mark.png" alt="" width="48" height="48">Gym <span>Diary</span></h1>
+<p id="sum">Wczytuję…</p>
+<nav><button id="tab-list" aria-current="true">Treningi</button><button id="tab-stats" aria-current="false">Statystyki</button><button id="lang" class="lang" aria-label="Language">EN</button></nav>
+</div></header>
+
+<main class="wrap">
+
+<section id="v-list">
+<div id="update"></div>
+<div id="consent"></div>
+<div id="install"></div>
+<div id="incoming"></div>
+<button class="live" id="resume" hidden><span><span class="dot"></span>Trening w toku <span id="resume-title"></span></span><b id="resume-time">0:00</b></button>
+<div class="bar"><h2>Twoje treningi</h2><button class="pri" id="new">+ Nowy trening</button></div>
+<div id="list"></div>
+<button class="ghost" id="addpast" style="width:100%">+ Dopisz trening z przeszłości</button>
+<button class="ghost" id="pastebtn" style="width:100%">Wklej trening od znajomego</button>
+<div id="pastebox" hidden><label for="pastein">Wklej całą wiadomość z treningiem</label><textarea id="pastein"></textarea><div class="row"><button class="sec" id="pastego">Pokaż trening</button><button class="sec" id="zipbtn">Wczytaj plik ZIP</button><span class="last" id="pastemsg"></span></div></div>
+<p class="appver"></p>
+</section>
+
+<section id="v-edit" hidden>
+<div class="bar"><button class="ghost" id="back">← Lista</button><span><button class="sec" id="saveplan" hidden>+ Plan</button> <button class="sec" id="share" hidden>Udostępnij</button><button class="ghost" id="del">Usuń</button></span></div>
+<div class="live" id="livebar" hidden><span><span class="dot" id="livedot"></span><span id="livelabel">Trening trwa</span></span><b id="timer">0:00:00</b></div>
+<div id="runner"></div>
+<div class="grid2">
+<div class="full"><label for="f-title">Tytuł treningu</label><input id="f-title" list="dl-titles" placeholder="Nazwa treningu" autocomplete="off"></div>
+<div class="full"><label for="f-date">Data</label><input type="date" id="f-date"></div>
+<div><label for="f-start" id="l-start">Start</label><input type="time" id="f-start"></div>
+<div><label for="f-end" id="l-end">Koniec</label><input type="time" id="f-end"></div>
+</div>
+<div class="chips" id="chips"></div>
+<div class="chips" id="modes"></div>
+<div id="cfg"></div>
+<div id="forgot"></div>
+<div id="loadbox"></div>
+<div id="exs"></div>
+<button class="addex" id="addex">+ Dodaj kolejne ćwiczenie</button>
+<div class="foot"><button class="sec" id="addex2" aria-label="Dodaj ćwiczenie">+ Ćwiczenie</button><span class="mainbtns"><button class="sec big" id="resumebtn" hidden>▶ Wznów</button><button class="pri big" id="save">▶ Start</button></span><span id="msg"></span></div>
+<div id="rest" hidden role="timer" aria-live="polite"><div class="rbar" id="rest-bar"></div><div class="rtop"><span id="rest-label">Przerwa</span><b id="rest-time">0:00</b></div><div class="rbtns"><button id="rest-minus">−15 s</button><button id="rest-plus">+15 s</button><button id="rest-skip">Pomiń</button></div></div>
+<datalist id="dl-titles"></datalist><datalist id="dl-ex"></datalist>
+</section>
+
+<section id="v-stats" hidden>
+<div class="tiles" id="tiles"></div>
+<h2 class="s">Obecność — ostatnie 12 tygodni</h2>
+<div class="weeks" id="weeks"></div><div class="wkl" id="wkl"></div>
+<p class="last" id="titles"></p>
+<h2 class="s">Progres ćwiczeń</h2>
+<div id="overall"></div>
+<div id="chartbox"></div>
+<div id="progs"></div>
+<p class="last">Jak to liczę: z każdego treningu biorę najlepszą serię ćwiczenia i przeliczam ją na szacowany ciężar maksymalny (wzór Epleya: ciężar × (1 + powtórzenia ÷ 30)); przy ćwiczeniach bez obciążenia liczę najwięcej powtórzeń. Tempo to trend z ostatnich 8 tygodni. Około 0,5% tygodniowo i więcej to dobry progres przy regularnych treningach — u zaawansowanych naturalnie bywa wolniej.</p>
+<details>
+<summary>Kopia zapasowa</summary>
+<p class="last">Treningi są zapisane w pamięci telefonu. Odinstalowanie aplikacji je usuwa — przed tym zapisz kopię.</p>
+<div class="row"><button class="pri" id="zipbackup">Zapisz kopię do pliku (ze zdjęciami)</button><button class="sec" id="zipload">Wczytaj plik kopii</button></div>
+<p class="last">Albo jako tekst (bez zdjęć):</p>
+<div class="row"><button class="sec" id="copy">Kopiuj wszystkie treningi</button></div>
+<label for="imp" style="margin-top:14px">Wczytaj kopię (wklej tekst)</label>
+<textarea id="imp" placeholder="[{&quot;id&quot;: …}]"></textarea>
+<div class="row" style="margin-bottom:12px"><button class="sec" id="doimp">Wczytaj</button><span class="last" id="bkmsg"></span></div>
+</details>
+<details id="privbox" hidden>
+<summary>Prywatność</summary>
+<label class="chk"><input type="checkbox" id="anaon"> <span>Wysyłaj anonimowe statystyki użycia</span></label>
+<p class="last">Tylko liczby: ile treningów, jak długie, z jakich funkcji korzystasz. Bez nazw ćwiczeń, ciężarów, tytułów i danych osobowych. Możesz to wyłączyć w każdej chwili.</p>
+</details>
+<p class="appver"></p>
+</section>
+</main>
+
+<div id="flash" hidden role="status"></div>
+<div id="sheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="shead"><h3 id="sheet-title"></h3><button class="x" id="sheet-close" aria-label="Zamknij">×</button></div><div id="sheet-body"></div></div></div>
+<input type="file" id="ph-cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="ph-gal" accept="image/*" hidden>
+<input type="file" id="zipin" accept=".zip,application/zip,application/x-zip-compressed,application/octet-stream" hidden>
+<script src="version.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="i18n.js"></script>
+<script src="storage.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
