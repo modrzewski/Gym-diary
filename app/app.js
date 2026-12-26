@@ -1250,12 +1250,12 @@ CapApp?.addListener('resume', () => checkUpdate());
 (async () => {
   let v = window.GD_VERSION || 'web';
   try { if (CapApp && native) { const i = await CapApp.getInfo(); v = i.version || ('1.0.' + i.build); } } catch {}
-  document.querySelectorAll('.appver').forEach(x => x.textContent = 'Gym Diary v' + v);
+  document.querySelectorAll('.appver').forEach(x => x.textContent = x.closest('.about') ? 'v' + v : 'Gym Diary v' + v);
 })();
 
 /* ---------- język ---------- */
-const langBtn = () => { $('lang').textContent = I18N.lang === 'en' ? 'PL' : 'EN'; };
-$('lang').onclick = () => { I18N.set(I18N.lang === 'en' ? 'pl' : 'en'); langBtn(); track('lang_change', { lang: I18N.lang }); renderInstall(); show(view); };
+const langBtn = () => document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === I18N.lang));
+document.querySelector('.langsw').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === I18N.lang) return; I18N.set(b.dataset.lang); langBtn(); track('lang_change', { lang: I18N.lang }); renderInstall(); show(view); });
 if (!native && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=' + (window.GD_VERSION || '0')).catch(() => {});
 if (!native) try { navigator.storage?.persist?.(); } catch {}
 const IOS_WEB = !native && /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);

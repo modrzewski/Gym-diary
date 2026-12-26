@@ -1,1 +1,1 @@
-window.GD_VERSION = '1.0.23';
+window.GD_VERSION = '1.0.24';

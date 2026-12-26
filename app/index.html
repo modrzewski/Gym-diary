@@ -38,8 +38,8 @@ header h1{font-size:clamp(32px,8vw,48px);text-transform:uppercase;display:flex;a
 header h1 span{color:#141414}
 header h1 img{margin:-4px -6px -4px -10px}
 #sum{margin:4px 0 14px;opacity:.92;font-size:15px}
-nav{display:flex;gap:4px}
-nav button{color:#fff;border-radius:10px 10px 0 0;font-size:17px;opacity:.85}
+nav{display:flex;gap:2px}
+nav button{flex:1 1 0;min-width:0;padding:0 6px;color:#fff;border-radius:10px 10px 0 0;font-size:clamp(14px,4.3vw,17px);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav .lang{margin-left:auto;border:1.5px solid rgba(255,255,255,.7);border-radius:10px;min-height:36px;padding:0 12px;font-size:15px;align-self:center;margin-bottom:6px;opacity:1}
 nav button[aria-current=true]{background:var(--bg);color:var(--ink);opacity:1}
 main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
@@ -128,6 +128,7 @@ select{font:inherit;font-size:16px;min-height:40px;border:1px solid var(--line);
 .parts{display:grid;gap:6px;margin:8px 0}.part{display:grid;grid-template-columns:96px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:15px}
 .part i{display:block;height:12px;border-radius:6px;background:var(--blue)}.part span:last-child{color:var(--mut);text-align:right;font-size:14px}
 .prl{display:grid;gap:6px}.prl div{display:flex;justify-content:space-between;gap:10px;background:var(--card);border-radius:10px;padding:8px 12px;font-size:15px}.prl span{color:var(--mut);white-space:nowrap}
+.about{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.about .appver{margin:0;color:var(--mut);font-size:15px;text-align:left;display:inline}.langsw{display:flex;gap:6px}.langsw .chip{min-width:52px}
 .modeinfo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:8px 12px;margin:12px 0 4px;font-size:15px}
 .modeinfo span{flex:1 1 200px}.modeinfo .link{white-space:nowrap;margin-left:auto;color:var(--blue);font-weight:600;padding:0 4px;min-height:40px}
 .tline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;color:var(--mut);font-size:15px}.tline .link{color:var(--blue);font-weight:600;padding:0 4px;min-height:40px;white-space:nowrap}
@@ -209,7 +210,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 <header><div class="wrap">
 <h1 class="brand"><img src="logo-mark.png" alt="" width="48" height="48">Gym <span>Diary</span></h1>
 <p id="sum">Wczytuję…</p>
-<nav><button id="tab-list" aria-current="true">Treningi</button><button id="tab-stats" aria-current="false">Statystyki</button><button id="tab-set" aria-current="false">Ustawienia</button><button id="lang" class="lang" aria-label="Language">EN</button></nav>
+<nav><button id="tab-list" aria-current="true">Treningi</button><button id="tab-stats" aria-current="false">Statystyki</button><button id="tab-set" aria-current="false">Ustawienia</button></nav>
 </div></header>
 
 <main class="wrap">
@@ -264,6 +265,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 <div id="prs"></div>
 <div id="parts"></div>
 <p class="last">Jak to liczę: z każdego treningu biorę najlepszą serię ćwiczenia i przeliczam ją na szacowany ciężar maksymalny (wzór Epleya: ciężar × (1 + powtórzenia ÷ 30)); przy ćwiczeniach bez obciążenia liczę najwięcej powtórzeń. Tempo to trend z ostatnich 8 tygodni. Około 0,5% tygodniowo i więcej to dobry progres przy regularnych treningach — u zaawansowanych naturalnie bywa wolniej.</p>
+<p class="appver"></p>
 </section>
 
 <section id="v-lib" hidden>
@@ -282,6 +284,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 </section>
 
 <section id="v-set" hidden>
+<div class="sgrp about"><div><b>Gym Diary</b> <span class="appver"></span></div><div class="langsw" role="group" aria-label="Język / Language"><button class="chip" data-lang="pl" aria-pressed="false">PL</button><button class="chip" data-lang="en" aria-pressed="false">EN</button></div></div>
 <div id="setlinks"></div>
 <h2 class="s">Ustawienia treningu</h2>
 <div id="setbox"></div>
