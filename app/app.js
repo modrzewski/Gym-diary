@@ -59,9 +59,10 @@ const indHTML = (s, p, t) => { const r = cmp(s, p, t); return r ? `<span class="
 /* ---------- widoki ---------- */
 function show(v) {
   view = v; trackScreen(v);
-  for (const x of ['list', 'edit', 'stats', 'set']) $('v-' + x).hidden = x !== v;
-  $('tab-list').setAttribute('aria-current', v === 'list' || v === 'edit'); $('tab-stats').setAttribute('aria-current', v === 'stats'); $('tab-set').setAttribute('aria-current', v === 'set');
-  if (v === 'edit') renderEdit(); else if (v === 'set') renderSettings(); else render();
+  for (const x of ['list', 'edit', 'stats', 'set', 'lib', 'plan']) $('v-' + x).hidden = x !== v;
+  const sv = v === 'set' || v === 'lib' || v === 'plan';
+  $('tab-list').setAttribute('aria-current', v === 'list' || v === 'edit'); $('tab-stats').setAttribute('aria-current', v === 'stats'); $('tab-set').setAttribute('aria-current', sv);
+  if (v === 'edit') renderEdit(); else if (v === 'set') { renderSetLinks(); renderSettings(); } else if (v === 'lib') renderLib(); else if (v === 'plan') renderPlanEd(); else render();
   window.scrollTo(0, 0);
 }
 function render() {
@@ -75,7 +76,7 @@ function renderList() {
   $('resume').hidden = !live; $('new').hidden = !!live;
   if (live) $('resume-title').textContent = draft.title ? '· ' + draft.title : '';
   const L = sorted();
-  if (!L.length) { $('list').innerHTML = tr('<div class="empty"><h2>Pierwszy trening?</h2><p>Kliknij „Nowy trening” i dodaj ćwiczenia. Gdy zaczynasz — „Start” (zapiszę godzinę). W trakcie możesz dać „Pauzę”, a na koniec „Zakończ”. Przy kolejnym razie zobaczysz na szaro, ile zrobiłeś poprzednio.</p></div>'); return; }
+  if (!L.length) { $('list').innerHTML = tr('<div class="empty"><h2>Pierwszy trening?</h2><p>Kliknij „Nowy trening” i dodaj ćwiczenia. Gdy zaczynasz — „Start” (zapiszę godzinę). W trakcie możesz dać „Pauzę”, a na koniec „Zakończ”. Przy kolejnym razie zobaczysz na szaro, ile zrobiłeś poprzednio.</p></div>') + `<div class="guide"><b>${tr('Wolisz najpierw wpisać swoje ćwiczenia?')}</b><p class="last">${tr('Dodaj je do bazy i ułóż z nich plan. Potem zaczniesz trening jednym stuknięciem.')}</p><div class="row"><button class="sec" id="go-lib0">${tr('Moje ćwiczenia')}</button><button class="sec" id="pe-new0">${tr('+ Nowy plan')}</button></div></div>`; return; }
   const yr = new Date().getFullYear();
   $('list').innerHTML = L.map(s => {
     const d = pd(s.date), ex = s.exercises || [], sets = ex.reduce((a, e) => a + e.sets.length, 0), m = durMin(s);
@@ -125,13 +126,14 @@ function exHTML(e, i) {
 <input class="note" data-note="${i}" autocomplete="off" placeholder="${tr('Opis / ustawienie maszyny')}" value="${esc(e.note || '')}" aria-label="${tr('Opis / ustawienie maszyny')}">
 <div class="types" role="group" aria-label="${tr('Rodzaj ćwiczenia')}">${[['w', tr('Ciężar × powt.')], ['bw', tr('Masa ciała')], ['t', tr('Na czas')]].map(([v, l]) => `<button class="chip" data-type="${i}.${v}" aria-pressed="${(e.type || 'w') === v}">${l}</button>`).join('')}</div>${hint}
 <div class="colh"><span>${circ ? tr('R') : '#'}</span><span>${T === 'w' ? 'kg' : '+kg'}</span><span></span><span>${T === 't' ? tr('sek.') : tr('powt.')}</span><span>${tr('vs ostatnio')}</span><span></span></div>
-${e.sets.map((s, j) => { const p = L?.sets[j] || null; const here = isCur && cur.j === j; return `<div class="set${here ? ' cur' : ''}${s.done ? ' isdone' : ''}"><button class="n${s.done ? ' done' : ''}" data-done="${i}.${j}" aria-label="${tr('Seria zrobiona')} ${j + 1}">${s.done ? '✓' : j + 1}</button><input class="${s.auto ? 'auto' : ''}" inputmode="decimal" data-w="${i}.${j}" value="${esc(s.w)}" placeholder="${p && p.w ? esc(fN(p.w)) : (T === 'w' ? (p ? '0' : 'kg') : '+kg')}" aria-label="${tr('Ciężar, seria')} ${j + 1}"><span class="eq">×</span><input class="${s.auto ? 'auto' : ''}" inputmode="numeric" data-r="${i}.${j}" value="${esc(s.r)}" placeholder="${p ? esc(p.r ?? '') : (T === 't' ? tr('sek.') : tr('powt.'))}" aria-label="${T === 't' ? tr('Czas w sekundach, seria') : tr('Powtórzenia, seria')} ${j + 1}"><span class="ind" id="ind-${i}-${j}">${indHTML(s, p, T)}</span><button class="x" data-rmset="${i}.${j}" aria-label="${tr('Usuń serię')} ${j + 1}">×</button></div>`; }).join('')}
+${e.sets.map((s, j) => { const p = L?.sets[j] || null; const here = isCur && cur.j === j; return `<div class="set${here ? ' cur' : ''}${s.done ? ' isdone' : ''}"><button class="n${s.done ? ' done' : ''}" data-done="${i}.${j}" aria-label="${tr('Seria zrobiona')} ${j + 1}">${s.done ? '✓' : j + 1}</button><input class="${s.auto ? 'auto' : ''}" inputmode="decimal" data-w="${i}.${j}" value="${esc(s.w)}" placeholder="${p && p.w ? esc(fN(p.w)) : (T === 'w' ? (p ? '0' : 'kg') : '+kg')}" aria-label="${tr('Ciężar, seria')} ${j + 1}"><span class="eq">×</span><input class="${s.auto ? 'auto' : ''}" inputmode="numeric" data-r="${i}.${j}" value="${esc(s.r)}" placeholder="${p ? esc(p.r ?? '') : (T === 't' ? tr('sek.') : tr('powt.'))}" aria-label="${T === 't' ? tr('Czas w sekundach, seria') : tr('Powtórzenia, seria')} ${j + 1}"><span class="ind" id="ind-${i}-${j}">${indFull(e, s, p, T)}</span><button class="x" data-rmset="${i}.${j}" aria-label="${tr('Usuń serię')} ${j + 1}">×</button></div>`; }).join('')}
 ${circ ? '' : `<div class="row"><button class="sec" data-addset="${i}">${tr('+ Seria')}</button></div>`}</div>`;
 }
 function titlesAll() { return [...new Set(sorted().map(s => (s.title || '').trim()).filter(Boolean))]; }
 function renderChips() { setHTML('chips', titlesAll().slice(0, 14).map(t => `<button class="chip" data-title="${esc(t)}" aria-pressed="${key(t) === key(draft.title)}">${esc(t)}</button>`).join('')); }
 function renderEdit() {
   if (!draft) return show('list');
+  PRC = new Map();
   $('f-date').value = draft.date; $('f-title').value = draft.title; $('f-start').value = draft.start; $('f-end').value = draft.end;
   $('livebar').hidden = !draft.live; $('back').textContent = tr('← Lista'); $('back').dataset.sure = '';
   const ph = phase(draft);
@@ -163,9 +165,10 @@ let tapQ = '', tapAt = 0;
 document.addEventListener('pointerdown', e => { tapQ = fq(e.target); tapAt = Date.now(); }, true);
 function rerender() {
   let q = fq(document.activeElement);
-  if (tapQ && Date.now() - tapAt < 700 && tapQ !== q) { q = tapQ; tapQ = ''; }
+  if (Date.now() - tapAt < 700) { if (tapQ && tapQ !== q) q = tapQ; else if (!tapQ) q = ''; tapQ = ''; }   // stuknięcie poza pola chowa klawiaturę
   renderEdit();
   if (q) document.querySelector('#v-edit ' + q)?.focus();
+  if (!isStepField(document.activeElement)) { stepEl = null; $('stepbar').hidden = true; }
 }
 const changed = () => { draft.dirty = true; persistDraft(); };
 const ij = s => s.split('.').map(Number);
@@ -200,14 +203,15 @@ $('v-edit').addEventListener('input', ev => {
   s.auto = false;
   changed();
   const L = lastFor(draft.exercises[i].name, draft);
-  $(`ind-${i}-${j}`).innerHTML = indHTML(s, L?.sets[j] || null, draft.exercises[i].type || 'w');
+  $(`ind-${i}-${j}`).innerHTML = indFull(draft.exercises[i], s, L?.sets[j] || null, draft.exercises[i].type || 'w');
 });
 $('v-edit').addEventListener('change', ev => {
   const t = ev.target;
   if (t.dataset.name != null) { const e = draft.exercises[+t.dataset.name]; if (!e.note) e.note = lastNote(e.name); if (!e.typeSet) { const lt = lastType(e.name); if (lt) e.type = lt; } return rerender(); }
   if (t.dataset.cfg) { const v = +t.value; draft.cfg[t.dataset.cfg] = v; prefs[t.dataset.cfg] = v; savePrefs(); changed(); return rerender(); }
   if (t.id === 'f-date' || t.id === 'f-title') return rerender();
-  const k = t.dataset.w ?? t.dataset.r; if (k != null && draft.mode !== 'circuit') { const [i, j] = ij(k); if (autoFill(i, j)) { persistDraft(); rerender(); } }
+  const k = t.dataset.w ?? t.dataset.r; if (k != null && draft.live) { const [i, j] = ij(k); prCheck(i, j); }
+  if (k != null && draft.mode !== 'circuit') { const [i, j] = ij(k); if (autoFill(i, j)) { persistDraft(); rerender(); } }
 });
 $('v-edit').addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b || !draft) return; const d = b.dataset;
@@ -284,6 +288,8 @@ function tick() {
 setInterval(() => { tick(); if (view === 'edit' && draft?.live && Date.now() % 60000 < 1000) renderForgot(); }, 1000);
 
 $('v-list').addEventListener('click', ev => {
+  if (ev.target.closest('#go-lib0')) return show('lib');
+  if (ev.target.closest('#pe-new0')) return openPlanEd(null, 'list');
   const b = ev.target.closest('button'); if (!b) return;
   if (b.id === 'new') return openNewSheet();
   if (b.dataset.del) return deleteSession(b.dataset.del);
@@ -376,6 +382,7 @@ function renderStats() {
     bits.push(`${P.length} ${pl(P.length, 'trening', 'treningi', 'treningów')}`);
     return `<button class="prog" data-ex="${esc(x.nm)}" aria-pressed="${key(x.nm) === key(sel)}"><h3>${esc(x.nm)}</h3><span class="tag ${a.c}">${esc(a.tag)}</span><p>${esc(bits.join(' · '))}</p></button>`;
   }).join('');
+  renderPrsParts();
   $('chartbox').innerHTML = sel ? `<div class="chartc"><h3 id="ctitle"></h3><p class="last" id="csub"></p><svg id="chart" role="img" aria-label="${tr('Wykres progresu')}"></svg></div>` : '';
   if (sel) { ro?.disconnect(); ro = new ResizeObserver(() => drawChart()); ro.observe($('chart')); }
 }
@@ -502,6 +509,7 @@ function markDone(i, j) {
     else { flash(tr('Wpisz powtórzenia.')); document.querySelector(`[data-r="${i}.${j}"]`)?.focus(); return; }
   }
   s.done = true; s.auto = false; if (!s.t) s.t = Date.now();
+  if (draft.live) prCheck(i, j);
   const running = draft.live && phase(draft) === 'run';
   if (draft.mode === 'circuit') {
     if (draft.exercises.every(x => x.sets[j]?.done)) { track('circuit_round', { round: j + 1, stations: draft.exercises.length }); if (j + 1 >= roundsCount()) { try { navigator.vibrate?.([120, 80, 120]); } catch {} } else if (running) startRest(draft.cfg.restRound, tr('Przerwa po rundzie {0}', j + 1)); }
@@ -687,7 +695,7 @@ function openPhoto(name) {
 const closeSheet = () => { $('sheet').hidden = true; $('sheet-body').innerHTML = ''; };
 async function photoChosen(input) {
   const f = input.files && input.files[0]; input.value = ''; if (!f || !PH.name) return;
-  try { const b = await shrink(f); await phPut(key(PH.name), b); track('photo_add'); closeSheet(); if (view === 'edit') rerender(); flash(tr('Zapisano zdjęcie.')); }
+  try { const b = await shrink(f); await phPut(key(PH.name), b); track('photo_add'); closeSheet(); if (view === 'edit') rerender(); else if (view === 'lib') renderLib(); flash(tr('Zapisano zdjęcie.')); }
   catch { flash(tr('Nie udało się wczytać zdjęcia.')); }
 }
 $('ph-cam').addEventListener('change', e => photoChosen(e.target));
@@ -703,6 +711,8 @@ $('sheet').addEventListener('click', async ev => {
   if (b.dataset.plan) { const pl = Store.listPlans().find(x => x.id === b.dataset.plan); if (pl) startFrom(pl, 'plan'); return; }
   if (b.dataset.from) { const sv = sessions.find(x => x.id === b.dataset.from); if (sv) startFrom(sv, 'recent'); return; }
   if (b.id === 'plan-edit') { planEdit = !planEdit; return renderNewSheet(); }
+  if (b.id === 'pe-new2') return openPlanEd(null, 'list');
+  if (b.dataset.peopen2) { const p = Store.listPlans().find(x => x.id === b.dataset.peopen2); if (p) return openPlanEd(p, 'list'); }
   if (b.dataset.planDel) { await Store.removePlan(b.dataset.planDel); track('plan_delete'); return renderNewSheet(); }
   if (b.id === 'sp-save') return savePlanFromSheet();
   if (b.id === 'sh-text') { closeSheet(); return shareSession(SHEET_S); }
@@ -724,10 +734,11 @@ async function exportZip(list, kind) {
   flash(tr('Przygotowuję plik…'));
   try {
     const plans = kind === 'backup' ? Store.listPlans() : [];
-    const zip = new JSZip(), photos = {}, names = new Set([...list, ...plans].flatMap(s => (s.exercises || []).map(e => key(e.name))));
+    const exlib = kind === 'backup' ? Store.listExercises() : [];
+    const zip = new JSZip(), photos = {}, names = new Set([...list, ...plans].flatMap(s => (s.exercises || []).map(e => key(e.name))).concat(exlib.map(x => x.k)));
     let n = 0;
     for (const [k, b] of await phAll()) { if (!names.has(k)) continue; const f = `photos/${++n}.jpg`; zip.file(f, b); photos[k] = f; }
-    zip.file('gymdiary.json', JSON.stringify({ format: 'gymdiary', version: 1, kind, exported: new Date().toISOString(), workouts: list, ...(plans.length ? { plans } : {}), photos }, null, 1));
+    zip.file('gymdiary.json', JSON.stringify({ format: 'gymdiary', version: 1, kind, exported: new Date().toISOString(), workouts: list, ...(plans.length ? { plans } : {}), ...(exlib.length ? { exercises: exlib } : {}), photos }, null, 1));
     const b64 = await zip.generateAsync({ type: 'base64', compression: 'STORE' });
     const s0 = list[0];
     const fname = kind === 'workout' ? `Gym-Diary-${slug(s0.title || tr('Trening')) || 'trening'}-${s0.date}.zip` : `Gym-Diary-${slug(tr('kopia'))}-${today()}.zip`;
@@ -783,6 +794,7 @@ async function importZip(data, isB64) {
       const list = m.workouts.map(o => cleanSession(o, true)).filter(Boolean);
       const k = await Store.importMany(list);
       for (const pl of (Array.isArray(m.plans) ? m.plans : []).map(cleanPlan).filter(Boolean)) await Store.savePlan(pl);
+      for (const x of (Array.isArray(m.exercises) ? m.exercises : [])) { const nm = String(x?.name || '').trim().slice(0, 80); if (!nm) continue; await Store.saveExercise({ k: key(nm), name: nm, type: TYPES.includes(x.type) ? x.type : 'w', note: String(x.note || '').slice(0, 200), parts: (Array.isArray(x.parts) ? x.parts : []).filter(p => PARTS.some(q => q[0] === p)), hidden: !!x.hidden, created: +x.created || Date.now(), updated: Date.now() }); }
       if (view === 'list') renderList();
       flash(tr('Wczytano treningi: {0}, zdjęcia: {1}.', k, pc)); track('import_zip', { kind: 'backup', photos: pc });
     }
@@ -815,13 +827,14 @@ function renderNewSheet() {
   if (P.length) {
     h += `<h4>${tr('Moje plany')}<button class="ghost" id="plan-edit">${planEdit ? tr('Gotowe') : tr('Edytuj')}</button></h4>`;
     h += P.map(p => planEdit
-      ? `<div class="prow"><input data-plan-name="${esc(p.id)}" value="${esc(p.name)}" aria-label="${tr('Nazwa planu')}"><button class="ghost" data-plan-del="${esc(p.id)}">${tr('Usuń')}</button></div>`
+      ? `<div class="prow"><input data-plan-name="${esc(p.id)}" value="${esc(p.name)}" aria-label="${tr('Nazwa planu')}"><button class="sec" data-peopen2="${esc(p.id)}">${tr('Ćwiczenia')}</button><button class="ghost" data-plan-del="${esc(p.id)}">${tr('Usuń')}</button></div>`
       : `<button class="pitem" data-plan="${esc(p.id)}"><b>${esc(p.name)}</b><span>${p.exercises.length} ${tr('ćw.')}${modeTxt(p.mode)} · ${esc(p.exercises.slice(0, 3).map(e => e.name).join(', '))}${p.exercises.length > 3 ? '…' : ''}</span></button>`).join('');
   }
   if (R.length) {
     h += `<h4>${tr('Ostatnie treningi')}</h4>` + R.map(s => `<button class="pitem" data-from="${esc(s.id)}"><b>${esc(s.title)}</b><span>${esc(fmt(s.date))} · ${s.exercises.length} ${tr('ćw.')}${modeTxt(s.mode)}</span></button>`).join('');
   }
   if (!P.length && !R.length) h += `<p class="last">${tr('Tu pojawią się Twoje treningi z tytułem i zapisane plany. Zapisany trening możesz dodać do bazy przyciskiem „+ Plan”.')}</p>`;
+  h += `<button class="ghost" id="pe-new2" style="width:100%;margin-top:6px">${tr('+ Ułóż nowy plan z bazy ćwiczeń')}</button>`;
   $('sheet-body').innerHTML = h;
 }
 function startFrom(src, kind) {
@@ -860,7 +873,7 @@ function cleanPlan(o) {
 
 /* ---------- baza ćwiczeń: wybór kilku naraz z tych, które już robiłeś ---------- */
 let PK = { q: '', f: '', sel: new Set() };
-function exLibrary() {
+function exLibrary(withHidden) {
   const m = new Map();
   for (const s of sorted()) for (const e of (s.exercises || [])) {
     const k = key(e.name); if (!k) continue;
@@ -874,35 +887,46 @@ function exLibrary() {
     let x = m.get(k); if (!x) { x = { k, name: e.name, type: e.type || 'w', note: e.note || '', date: '', sets: [], n: 0, titles: new Set() }; m.set(k, x); }
     x.titles.add(p.name);
   }
-  return [...m.values()];
+  for (const y of Store.listExercises()) {
+    let x = m.get(y.k); if (!x) { x = { k: y.k, name: y.name, type: 'w', note: '', date: '', sets: [], n: 0, titles: new Set() }; m.set(y.k, x); }
+    x.name = y.name || x.name; if (y.type) x.type = y.type; if (y.note) x.note = y.note; x.parts = y.parts || []; x.hidden = !!y.hidden; x.own = true;
+  }
+  const out = [...m.values()]; out.forEach(x => { x.parts = x.parts || []; });
+  return withHidden ? out : out.filter(x => !x.hidden);
 }
-function openExPicker() {
-  const lib = exLibrary();
-  if (!lib.length) return addExercise();
-  PK = { q: '', f: '', sel: new Set() };
+function openExPicker(target) {
+  const lib = exLibrary(), t = target === 'plan' ? 'plan' : 'draft';
+  if (!lib.length) return t === 'plan' ? openExEdit(null, 'plan') : addExercise();
+  PK = { q: '', f: '', p: '', sel: new Set(), t };
   $('sheet-title').textContent = tr('Dodaj ćwiczenia');
   const titles = [...new Set(lib.flatMap(x => [...x.titles]))].sort((a, b) => a.localeCompare(b, I18N.loc()));
   $('sheet-body').innerHTML = `<button class="sec" id="ex-new" style="width:100%">${tr('+ Nowe ćwiczenie')}</button>
 <input id="exq" type="search" autocomplete="off" placeholder="${tr('Szukaj ćwiczenia')}" aria-label="${tr('Szukaj ćwiczenia')}" style="margin-top:12px">
+${(ps => ps.length ? `<div class="chips" id="exp"><button class="chip" data-exp="" aria-pressed="true">${tr('Wszystkie partie')}</button>${PARTS.filter(p => ps.includes(p[0])).map(p => `<button class="chip" data-exp="${p[0]}" aria-pressed="false">${esc(tr(p[1]))}</button>`).join('')}</div>` : '')([...new Set(lib.flatMap(x => x.parts || []))])}
 ${titles.length ? `<div class="chips" id="exf"><button class="chip" data-exf="" aria-pressed="true">${tr('Wszystkie')}</button>${titles.map(t => `<button class="chip" data-exf="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('')}</div>` : ''}
 <div id="exl"></div>
 <div class="pickfoot"><button class="pri big" id="ex-add" disabled>${tr('Dodaj zaznaczone')}</button></div>`;
   renderPickList(); $('sheet').hidden = false;
 }
 function renderPickList() {
-  const inDraft = new Set(draft.exercises.map(e => key(e.name)));
+  const inDraft = new Set((PK.t === 'plan' ? PE.exercises : draft.exercises).map(e => key(e.name)));
   const q = key(PK.q);
-  const L = exLibrary().filter(x => (!q || x.k.includes(q) || key(x.note).includes(q)) && (!PK.f || x.titles.has(PK.f)))
+  const L = exLibrary().filter(x => (!q || x.k.includes(q) || key(x.note).includes(q)) && (!PK.f || x.titles.has(PK.f)) && (!PK.p || (x.parts || []).includes(PK.p)))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.name.localeCompare(b.name, I18N.loc()));
   const tl = { w: '', bw: tr('Masa ciała'), t: tr('Na czas') };
   $('exl').innerHTML = L.length ? L.map(x => {
     const used = inDraft.has(x.k), on = PK.sel.has(x.k), u = photoUrl(x.name);
-    const last = x.sets && x.sets.length ? `${x.sets.map(z => setTxt(z, x.type)).slice(0, 3).join(' · ')} · ${fmt(x.date)}` : tr('z planu');
-    return `<button class="pick${on ? ' on' : ''}" data-exk="${esc(x.k)}" aria-pressed="${on}"${used ? ' disabled' : ''}>${u ? `<img src="${u}" alt="">` : '<span class="noimg"></span>'}<span class="pt"><b>${esc(x.name)}</b><span>${esc(used ? tr('już w treningu') : last)}${tl[x.type] ? ' · ' + esc(tl[x.type]) : ''}${x.note ? ' · ' + esc(x.note) : ''}</span></span><span class="tick">${on ? '✓' : ''}</span></button>`;
+    const last = x.sets && x.sets.length ? `${x.sets.map(z => setTxt(z, x.type)).slice(0, 3).join(' · ')} · ${fmt(x.date)}` : x.titles.size ? tr('z planu') : tr('z bazy');
+    return `<button class="pick${on ? ' on' : ''}" data-exk="${esc(x.k)}" aria-pressed="${on}"${used ? ' disabled' : ''}>${u ? `<img src="${u}" alt="">` : '<span class="noimg"></span>'}<span class="pt"><b>${esc(x.name)}</b><span>${esc(used ? (PK.t === 'plan' ? tr('już w planie') : tr('już w treningu')) : last)}${(x.parts || []).length ? ' · ' + esc(x.parts.map(partName).join(', ')) : ''}${tl[x.type] ? ' · ' + esc(tl[x.type]) : ''}${x.note ? ' · ' + esc(x.note) : ''}</span></span><span class="tick">${on ? '✓' : ''}</span></button>`;
   }).join('') : `<p class="last">${tr('Nic nie pasuje. Dodaj je jako nowe ćwiczenie.')}</p>`;
   const n = PK.sel.size; $('ex-add').disabled = !n; $('ex-add').textContent = n ? tr('Dodaj zaznaczone ({0})', n) : tr('Dodaj zaznaczone');
 }
 function addPicked() {
+  if (PK.t === 'plan') {
+    const lb = new Map(exLibrary().map(x => [x.k, x]));
+    for (const k of PK.sel) { const x = lb.get(k); if (x) PE.exercises.push({ name: x.name, type: x.type || 'w', note: x.note || '', sets: Math.max(1, Math.min(20, x.sets.length || 3)) }); }
+    closeSheet(); return renderPlanEd();
+  }
   const lib = new Map(exLibrary().map(x => [x.k, x])), circ = draft.mode === 'circuit', R = Math.max(1, roundsCount());
   draft.exercises = draft.exercises.filter(e => e.name.trim() || e.sets.some(x => x.w || x.r));
   let n = 0;
@@ -915,10 +939,251 @@ $('sheet').addEventListener('input', ev => { if (ev.target.id === 'exq') { PK.q 
 $('sheet').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || !$('exl')) return;
   if (b.dataset.exk != null) { const k = b.dataset.exk; PK.sel.has(k) ? PK.sel.delete(k) : PK.sel.add(k); return renderPickList(); }
+  if (b.dataset.exp != null) { PK.p = b.dataset.exp; document.querySelectorAll('#exp .chip').forEach(c => c.setAttribute('aria-pressed', c === b)); return renderPickList(); }
   if (b.dataset.exf != null) { PK.f = b.dataset.exf; document.querySelectorAll('#exf .chip').forEach(c => c.setAttribute('aria-pressed', c === b)); return renderPickList(); }
   if (b.id === 'ex-add') return addPicked();
-  if (b.id === 'ex-new') { closeSheet(); return addExercise(); }
+  if (b.id === 'ex-new') { const t = PK.t; closeSheet(); return t === 'plan' ? openExEdit(null, 'plan') : addExercise(); }
 });
+
+
+/* ---------- partie ciała ---------- */
+const PARTS = [['chest', 'Klatka'], ['back', 'Plecy'], ['legs', 'Nogi'], ['glutes', 'Pośladki'], ['shoulders', 'Barki'], ['biceps', 'Biceps'], ['triceps', 'Triceps'], ['abs', 'Brzuch'], ['cardio', 'Cardio'], ['full', 'Całe ciało']];
+const partName = p => tr((PARTS.find(x => x[0] === p) || [, p])[1]);
+const TYPE_TXT = () => ({ w: tr('Ciężar × powt.'), bw: tr('Masa ciała'), t: tr('Na czas') });
+const libEntry = k => Store.listExercises().find(x => x.k === k) || null;
+
+/* ---------- rekordy osobiste ---------- */
+const prScore = (x, t) => (t === 'w' && (x.w || 0) > 0) ? (x.w || 0) * 1000 + x.r : x.r * 1000 + (x.w || 0);
+let PRC = new Map();
+function bestOf(name, t, excludeId) {
+  const k = key(name), ck = k + '|' + t + '|' + (excludeId || ''); if (PRC.has(ck)) return PRC.get(ck);
+  let best = null;
+  for (const s of sessions) { if (s.id === excludeId) continue; const e = (s.exercises || []).find(e => key(e.name) === k); if (!e) continue;
+    for (const x of e.sets) { if (!(x.r > 0)) continue; const v = prScore(x, t); if (!best || v > best.v) best = { v, set: x, date: s.date }; } }
+  PRC.set(ck, best); return best;
+}
+function isPR(e, s) {
+  const r = num(s.r); if (!(r > 0) || !e.name.trim()) return false;
+  const T = e.type || 'w', B = bestOf(e.name, T, draft.id); if (!B) return false;
+  return prScore({ w: num(s.w) || 0, r }, T) > B.v;
+}
+const indFull = (e, s, p, T) => indHTML(s, p, T) + (isPR(e, s) ? ` <span class="pr" title="${tr('Nowy rekord!')}">🏆</span>` : '');
+function prCheck(i, j) {
+  const e = draft.exercises[i], s = e?.sets[j]; if (!s || !isPR(e, s)) return;
+  draft.prs = draft.prs || []; const k = key(e.name); if (draft.prs.includes(k)) return;
+  draft.prs.push(k); changed(); try { navigator.vibrate?.([60, 40, 60, 40, 160]); } catch {}
+  flash(tr('🏆 Nowy rekord: {0} — {1}', e.name, setTxt({ w: num(s.w) || 0, r: num(s.r) }, e.type || 'w'))); track('personal_record');
+}
+
+/* ---------- przyciski +/− nad klawiaturą ---------- */
+let stepEl = null;
+const isStepField = t => t && t.closest?.('#v-edit') && (t.dataset?.w != null || t.dataset?.r != null);
+function renderStep() {
+  const t = stepEl; if (!t || !draft) return;
+  const i = +String(t.dataset.w ?? t.dataset.r).split('.')[0], T = draft.exercises[i]?.type || 'w', isW = t.dataset.w != null;
+  const steps = isW ? [-2.5, -1, 1, 2.5] : T === 't' ? [-15, -5, 5, 15] : [-2, -1, 1, 2];
+  $('stepbar').innerHTML = `<span class="su">${isW ? 'kg' : T === 't' ? tr('sek.') : tr('powt.')}</span>` + steps.map(v => `<button data-step="${v}" aria-label="${v > 0 ? '+' : '−'}${fN(Math.abs(v))}">${v > 0 ? '+' : '−'}${fN(Math.abs(v))}</button>`).join('') + `<button class="sok" data-step="ok">${tr('Gotowe')}</button>`;
+  $('stepbar').hidden = false;
+}
+document.addEventListener('focusin', e => { if (isStepField(e.target)) { stepEl = e.target; renderStep(); } });
+document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (isStepField(a)) { stepEl = a; renderStep(); } else { stepEl = null; $('stepbar').hidden = true; } }, 0));
+$('stepbar').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
+$('stepbar').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+$('stepbar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !stepEl) return;
+  if (b.dataset.step === 'ok') { const k = stepEl.dataset.w ?? stepEl.dataset.r; const el = stepEl; stepEl = null; $('stepbar').hidden = true; el.blur(); if (k && draft?.live) { const [i, j] = ij(k); prCheck(i, j); } return; }
+  const isW = stepEl.dataset.w != null;
+  let v = (num(stepEl.value) ?? num(stepEl.placeholder) ?? 0) + +b.dataset.step;
+  v = Math.max(0, isW ? Math.round(v * 4) / 4 : Math.round(v));
+  stepEl.value = v ? String(v) : (isW ? '0' : '');
+  stepEl.dispatchEvent(new Event('input', { bubbles: true }));
+});
+
+/* ---------- baza ćwiczeń ---------- */
+let LB = { q: '', f: '' }, EXE = null;
+function renderLib() {
+  const all = exLibrary(true);
+  const used = [...new Set(all.flatMap(x => x.parts || []))];
+  setHTML('libf', used.length ? `<button class="chip" data-libf="" aria-pressed="${!LB.f}">${tr('Wszystkie')}</button>` + PARTS.filter(p => used.includes(p[0])).map(p => `<button class="chip" data-libf="${p[0]}" aria-pressed="${LB.f === p[0]}">${esc(tr(p[1]))}</button>`).join('') : '');
+  const q = key(LB.q);
+  const L = all.filter(x => (!q || x.k.includes(q) || key(x.note).includes(q)) && (!LB.f || (x.parts || []).includes(LB.f))).sort((a, b) => a.name.localeCompare(b.name, I18N.loc()));
+  const TT = TYPE_TXT();
+  setHTML('libl', L.length ? L.map(x => { const u = photoUrl(x.name);
+    const info = [TT[x.type || 'w'], (x.parts || []).map(partName).join(', '), x.n ? `${x.n} ${pl(x.n, 'trening', 'treningi', 'treningów')}` : tr('jeszcze nie ćwiczone'), x.hidden ? tr('ukryte') : ''].filter(Boolean).join(' · ');
+    return `<button class="pick" data-libk="${esc(x.k)}"${x.hidden ? ' style="opacity:.6"' : ''}>${u ? `<img src="${u}" alt="">` : '<span class="noimg"></span>'}<span class="pt"><b>${esc(x.name)}</b><span>${esc(info)}${x.note ? ' · ' + esc(x.note) : ''}</span></span><span class="tick">›</span></button>`; }).join('')
+    : `<p class="last">${all.length ? tr('Nic nie pasuje.') : tr('Baza jest pusta. Dodaj pierwsze ćwiczenie przyciskiem powyżej.')}</p>`);
+}
+$('v-lib').addEventListener('input', e => { if (e.target.id === 'libq') { LB.q = e.target.value; renderLib(); } });
+$('v-lib').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'lib-back') return show('set');
+  if (b.id === 'lib-new') return openExEdit(null);
+  if (b.dataset.libf != null) { LB.f = b.dataset.libf; return renderLib(); }
+  if (b.dataset.libk != null) return openExEdit(b.dataset.libk);
+});
+function openExEdit(k, after) {
+  const x = k ? exLibrary(true).find(y => y.k === k) : null;
+  EXE = { k: x ? x.k : null, name: x ? x.name : '', type: x ? x.type || 'w' : 'w', note: x ? x.note || '' : '', parts: new Set(x ? x.parts || [] : []), hidden: !!x?.hidden, n: x ? x.n : 0, inPlans: x ? x.titles.size > 0 && !x.n : false, after: after || null };
+  $('sheet-title').textContent = x ? tr('Edytuj ćwiczenie') : tr('Nowe ćwiczenie');
+  renderExEdit(); $('sheet').hidden = false; if (!x) setTimeout(() => $('xe-name')?.focus(), 50);
+}
+function renderExEdit() {
+  const E = EXE, u = E.k ? photoUrl(E.name) : '';
+  $('sheet-body').innerHTML = `<label for="xe-name">${tr('Nazwa')}</label><input id="xe-name" autocomplete="off" value="${esc(E.name)}" placeholder="${tr('np. Wyciskanie hantli')}">
+<label>${tr('Rodzaj ćwiczenia')}</label><div class="chips">${Object.entries(TYPE_TXT()).map(([v, l]) => `<button class="chip" data-xet="${v}" aria-pressed="${E.type === v}">${esc(l)}</button>`).join('')}</div>
+<label for="xe-note">${tr('Opis / ustawienie maszyny')}</label><input id="xe-note" autocomplete="off" value="${esc(E.note)}" placeholder="${tr('np. siedzisko 4, oparcie 2')}">
+<label>${tr('Partie ciała')}</label><div class="chips">${PARTS.map(([v, l]) => `<button class="chip" data-xep="${v}" aria-pressed="${E.parts.has(v)}">${esc(tr(l))}</button>`).join('')}</div>
+${E.k ? `<div class="row"><button class="sec" id="xe-photo">${u ? `<img src="${u}" alt="" style="width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-right:6px">` : ''}${u ? tr('Zmień zdjęcie maszyny') : tr('Dodaj zdjęcie maszyny')}</button></div>` : `<p class="last">${tr('Zdjęcie maszyny dodasz po zapisaniu.')}</p>`}
+${E.k && E.n ? `<p class="last">${tr('Zmiana nazwy obejmie całą historię ({0}).', E.n + ' ' + pl(E.n, 'trening', 'treningi', 'treningów'))}</p>` : ''}
+<p class="last" id="xe-msg" role="status"></p>
+<div class="row"><button class="pri" id="xe-save">${tr('Zapisz')}</button>${E.k ? `<button class="sec" id="xe-hide">${E.hidden ? tr('Pokaż na liście wyboru') : tr('Ukryj na liście wyboru')}</button>` : ''}${E.k && !E.n ? `<button class="ghost" id="xe-del">${tr('Usuń')}</button>` : ''}</div>`;
+}
+async function saveExEdit(btn) {
+  const E = EXE, name = ($('xe-name').value || '').trim().replace(/\s+/g, ' ').slice(0, 80), note = ($('xe-note').value || '').trim().slice(0, 200);
+  if (!name) { $('xe-msg').textContent = tr('Wpisz nazwę ćwiczenia.'); $('xe-name').focus(); return; }
+  const nk = key(name), all = exLibrary(true), target = all.find(y => y.k === nk);
+  if (E.k && nk !== E.k && target && btn.dataset.sure !== '1') { btn.dataset.sure = '1'; $('xe-msg').textContent = tr('Ćwiczenie „{0}” już istnieje. Stuknij „Zapisz” jeszcze raz, żeby połączyć historię obu ćwiczeń.', target.name); return; }
+  if (!E.k && target && btn.dataset.sure !== '1') { btn.dataset.sure = '1'; $('xe-msg').textContent = tr('Ćwiczenie „{0}” już jest w bazie. Stuknij „Zapisz” jeszcze raz, żeby je zaktualizować.', target.name); return; }
+  try {
+    const prev = libEntry(E.k || nk) || libEntry(nk);
+    if (E.k && nk !== E.k) await renameExercise(E.name, name);
+    else if (E.k && name !== E.name) await renameExercise(E.name, name);   // zmiana wielkości liter
+    const tgtPrev = libEntry(nk);
+    await Store.saveExercise({ k: nk, name, type: E.type, note, parts: [...E.parts], hidden: E.hidden, created: tgtPrev?.created || prev?.created || Date.now(), updated: Date.now() });
+    closeSheet(); flash(tr('Zapisano ćwiczenie „{0}”.', name)); track(E.k ? 'exercise_edit' : 'exercise_create');
+    if (E.after === 'plan' && PE && !PE.exercises.some(x => key(x.name) === nk)) PE.exercises.push({ name, type: E.type, note, sets: 3 });
+    refreshViews();
+  } catch (e) { $('xe-msg').textContent = tr('Nie udało się zapisać: ') + (e.message || tr('błąd')); }
+}
+function refreshViews() { if (view === 'lib') renderLib(); else if (view === 'plan') renderPlanEd(); else if (view === 'set') renderSettings(); else if (view === 'edit') rerender(); else render(); }
+async function renameExercise(oldN, newN) {
+  const ok = key(oldN), nk = key(newN); if (!ok || !nk) return;
+  const ch = [];
+  for (const s of sessions) {
+    const ex = s.exercises || []; if (!ex.some(e => key(e.name) === ok)) continue;
+    const out = [];
+    for (const e of ex) {
+      const isOld = key(e.name) === ok, nm = isOld ? newN : e.name, tgt = out.find(o => key(o.name) === key(nm));
+      if (tgt && (isOld || key(e.name) === nk)) tgt.sets = tgt.sets.concat(e.sets); else out.push({ ...e, name: nm });
+    }
+    ch.push({ ...s, exercises: out, updated: Date.now() });
+  }
+  if (ch.length) await Store.importMany(ch);
+  for (const p of Store.listPlans()) {
+    if (!p.exercises.some(e => key(e.name) === ok)) continue;
+    const out = []; for (const e of p.exercises) { const nm = key(e.name) === ok ? newN : e.name; if (out.some(o => key(o.name) === key(nm))) continue; out.push({ ...e, name: nm }); }
+    await Store.savePlan({ ...p, exercises: out, updated: Date.now() });
+  }
+  if (ok !== nk) {
+    const a = libEntry(ok); if (a) await Store.removeExercise(ok);
+    if (PH.urls.has(ok)) { if (!PH.urls.has(nk)) { const bl = (await phAll()).find(([k]) => k === ok)?.[1]; if (bl) await phPut(nk, bl); } await phDel(ok); }
+  }
+  if (draft) { draft.exercises.forEach(e => { if (key(e.name) === ok) e.name = newN; }); persistDraft(); }
+  if (PE) PE.exercises.forEach(e => { if (key(e.name) === ok) e.name = newN; });
+  PRC = new Map();
+}
+$('sheet').addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b || !EXE || !$('xe-name')) return;
+  EXE.name = EXE.k ? EXE.name : $('xe-name').value; const nmNow = $('xe-name').value, noteNow = $('xe-note').value;
+  if (b.dataset.xet) { EXE.type = b.dataset.xet; renderExEdit(); $('xe-name').value = nmNow; $('xe-note').value = noteNow; return; }
+  if (b.dataset.xep) { const p = b.dataset.xep; EXE.parts.has(p) ? EXE.parts.delete(p) : EXE.parts.add(p); b.setAttribute('aria-pressed', EXE.parts.has(p)); return; }
+  if (b.id === 'xe-save') return saveExEdit(b);
+  if (b.id === 'xe-photo') { const n = EXE.name; EXE = null; return openPhoto(n); }
+  if (b.id === 'xe-hide') {
+    const x = exLibrary(true).find(y => y.k === EXE.k); if (!x) return;
+    const prev = libEntry(x.k);
+    await Store.saveExercise({ k: x.k, name: x.name, type: x.type || 'w', note: x.note || '', parts: x.parts || [], ...(prev || {}), hidden: !EXE.hidden, updated: Date.now() });
+    closeSheet(); EXE = null; flash(x.hidden ? tr('Ćwiczenie znów jest na liście wyboru.') : tr('Ukryto. Historia ćwiczenia zostaje.')); return refreshViews();
+  }
+  if (b.id === 'xe-del') {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = tr('Na pewno usunąć?'); return; }
+    await Store.removeExercise(EXE.k); for (const p of Store.listPlans()) if (p.exercises.some(e => key(e.name) === EXE.k)) await Store.savePlan({ ...p, exercises: p.exercises.filter(e => key(e.name) !== EXE.k) });
+    closeSheet(); EXE = null; flash(tr('Usunięto ćwiczenie.')); return refreshViews();
+  }
+});
+
+/* ---------- edytor planu (plan od zera) ---------- */
+let PE = null;
+function openPlanEd(p, back) {
+  PE = p ? { ...p, exercises: p.exercises.map(e => ({ ...e })), isNew: false, back: back || view } : { id: uid(), name: '', mode: prefs.mode === 'circuit' ? 'circuit' : 'classic', exercises: [], created: Date.now(), isNew: true, back: back || view };
+  closeSheet(); show('plan');
+}
+function renderPlanEd() {
+  if (!PE) return show('set');
+  const c = PE.mode === 'circuit', TT = TYPE_TXT();
+  $('pe-del').hidden = PE.isNew;
+  const nm = document.activeElement?.id === 'pe-name' ? null : PE.name;
+  setHTML('pebox', `<h2 class="s">${PE.isNew ? tr('Nowy plan') : tr('Edytuj plan')}</h2>
+<label for="pe-name">${tr('Nazwa planu')}</label><input id="pe-name" autocomplete="off" placeholder="${tr('np. Obwód A')}">
+<label>${tr('Rodzaj treningu')}</label><div class="chips"><button class="chip" data-pem="classic" aria-pressed="${!c}">${tr('Klasyczny')}</button><button class="chip" data-pem="circuit" aria-pressed="${c}">${tr('Obwód')}</button></div>
+<label>${c ? tr('Stacje (w tej kolejności)') : tr('Ćwiczenia')}</label>
+<div id="pe-list">${PE.exercises.length ? PE.exercises.map((e, i) => `<div class="prow2"><span class="no">${i + 1}</span><span class="nm"><b>${esc(e.name)}</b><span>${esc(TT[e.type || 'w'])}${e.note ? ' · ' + esc(e.note) : ''}</span></span><span class="ctl">${c ? '' : `<button data-pes="${i}.-1" aria-label="${tr('Mniej serii')}">−</button><b>${e.sets}</b><button data-pes="${i}.1" aria-label="${tr('Więcej serii')}">+</button>`}<button data-peu="${i}" aria-label="${tr('Wyżej')}"${i ? '' : ' disabled'}>↑</button><button data-per="${i}" aria-label="${tr('Usuń z planu')}">×</button></span></div>`).join('')
+    : `<p class="last">${tr('Dodaj ćwiczenia z bazy — wybierzesz kilka naraz.')}</p>`}</div>
+${c ? '' : `<p class="last">${PE.exercises.length ? tr('Liczby to serie każdego ćwiczenia. Ciężary podpowie ostatni trening.') : ''}</p>`}
+<button class="addex" id="pe-add">${tr('+ Dodaj ćwiczenia z bazy')}</button>
+<p class="last" id="pe-msg" role="status"></p>
+<div class="row"><button class="pri big" id="pe-save">${tr('Zapisz plan')}</button><button class="sec big" id="pe-start">${tr('▶ Zapisz i zacznij')}</button></div>`);
+  if (nm != null) $('pe-name').value = nm;
+}
+async function savePlanEd(start) {
+  PE.name = ($('pe-name').value || '').trim().slice(0, 60);
+  if (!PE.name) { $('pe-msg').textContent = tr('Wpisz nazwę planu.'); $('pe-name').focus(); return; }
+  if (!PE.exercises.length) { $('pe-msg').textContent = tr('Dodaj co najmniej jedno ćwiczenie.'); return; }
+  const dup = Store.listPlans().find(x => key(x.name) === key(PE.name) && x.id !== PE.id);
+  if (dup) { $('pe-msg').textContent = tr('Plan o tej nazwie już istnieje.'); return; }
+  const p = { id: PE.id, name: PE.name, mode: PE.mode, ...(PE.mode === 'circuit' ? { cfg: { restRound: prefs.restRound, wDir: prefs.wDir, wPct: prefs.wPct, rDir: prefs.rDir, rPct: prefs.rPct, ...(PE.cfg || {}) } } : {}),
+    exercises: PE.exercises.map(e => ({ name: e.name, ...(e.type && e.type !== 'w' ? { type: e.type } : {}), ...(e.note ? { note: e.note } : {}), sets: Math.max(1, Math.min(20, +e.sets || 1)) })), created: PE.created || Date.now(), updated: Date.now() };
+  try { await Store.savePlan(p); track(PE.isNew ? 'plan_create' : 'plan_edit', { exercises: p.exercises.length }); }
+  catch (e) { $('pe-msg').textContent = tr('Nie udało się zapisać: ') + (e.message || tr('błąd')); return; }
+  const back = PE.back; PE = null;
+  if (start) { if (draft && draft.live) { flash(tr('Zapisano plan. Najpierw zakończ trening, który trwa.')); return show('edit'); } return startFrom(p, 'plan'); }
+  flash(tr('Zapisano plan „{0}”.', p.name)); show(back === 'list' ? 'list' : 'set');
+}
+$('v-plan').addEventListener('input', e => { if (e.target.id === 'pe-name' && PE) PE.name = e.target.value; });
+$('v-plan').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || !PE) return;
+  if (b.id === 'pe-back') { const back = PE.back; PE = null; return show(back === 'list' ? 'list' : 'set'); }
+  if (b.id === 'pe-del') {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = tr('Na pewno usunąć?'); setTimeout(() => { b.dataset.sure = ''; b.textContent = tr('Usuń plan'); }, 4000); return; }
+    b.dataset.sure = ''; b.textContent = tr('Usuń plan'); await Store.removePlan(PE.id); track('plan_delete'); flash(tr('Usunięto plan.')); const back = PE.back; PE = null; return show(back === 'list' ? 'list' : 'set');
+  }
+  if (b.dataset.pem) { PE.mode = b.dataset.pem; return renderPlanEd(); }
+  if (b.dataset.pes) { const [i, d] = b.dataset.pes.split('.').map(Number); const x = PE.exercises[i]; x.sets = Math.max(1, Math.min(20, (+x.sets || 1) + d)); return renderPlanEd(); }
+  if (b.dataset.peu != null) { const i = +b.dataset.peu; if (i > 0) { const a = PE.exercises; [a[i - 1], a[i]] = [a[i], a[i - 1]]; } return renderPlanEd(); }
+  if (b.dataset.per != null) { PE.exercises.splice(+b.dataset.per, 1); return renderPlanEd(); }
+  if (b.id === 'pe-add') { PE.name = $('pe-name').value; return openExPicker('plan'); }
+  if (b.id === 'pe-save') return savePlanEd(false);
+  if (b.id === 'pe-start') return savePlanEd(true);
+});
+
+/* ---------- ustawienia: linki do bazy i planów ---------- */
+function renderSetLinks() {
+  const nEx = exLibrary(true).length, P = Store.listPlans().sort((a, b) => a.name.localeCompare(b.name, I18N.loc()));
+  setHTML('setlinks', `<div class="sgrp"><h3>${tr('Moje ćwiczenia')}</h3><p class="last">${nEx ? `${nEx} ${pl(nEx, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń')} · ` : ''}${tr('Wpisz ćwiczenia z góry, dodaj zdjęcia i partie ciała.')}</p><button class="sec" id="go-lib" style="width:100%">${tr('Otwórz bazę ćwiczeń ›')}</button></div>
+<div class="sgrp"><h3>${tr('Moje plany')}</h3>${P.length ? P.map(p => `<button class="pitem" data-peopen="${esc(p.id)}"><b>${esc(p.name)}</b><span>${p.exercises.length} ${tr('ćw.')}${modeTxt(p.mode)} · ${esc(p.exercises.slice(0, 3).map(e => e.name).join(', '))}${p.exercises.length > 3 ? '…' : ''}</span></button>`).join('') : `<p class="last">${tr('Ułóż plan z ćwiczeń z bazy, a potem zaczynaj z niego trening jednym stuknięciem.')}</p>`}<button class="sec" id="pe-new" style="width:100%">${tr('+ Nowy plan')}</button></div>`);
+}
+$('v-set').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'go-lib') return show('lib');
+  if (b.id === 'pe-new') return openPlanEd(null, 'set');
+  if (b.dataset.peopen) { const p = Store.listPlans().find(x => x.id === b.dataset.peopen); if (p) openPlanEd(p, 'set'); }
+});
+
+/* ---------- statystyki: rekordy i partie ciała ---------- */
+function renderPrsParts() {
+  const L = sorted(), byK = new Map();
+  for (const s of L) for (const e of (s.exercises || [])) { const k = key(e.name); if (!k) continue; let x = byK.get(k); if (!x) { x = { name: e.name, type: e.type || 'w', n: 0 }; byK.set(k, x); } x.n++; }
+  const rows = [...byK.values()].filter(x => x.n >= 2).map(x => ({ ...x, b: bestOf(x.name, x.type, null) })).filter(x => x.b).sort((a, b) => String(b.b.date).localeCompare(String(a.b.date)));
+  setHTML('prs', rows.length ? `<h2 class="s">${tr('Rekordy osobiste')}</h2><div class="prl">${rows.slice(0, 15).map(x => `<div><b>${esc(x.name)}</b><span>🏆 ${esc(setTxt(x.b.set, x.type))} · ${esc(fmt(x.b.date))}</span></div>`).join('')}</div>` : '');
+  if (!L.length) { setHTML('parts', ''); return; }
+  const lib = new Map(Store.listExercises().map(x => [x.k, x.parts || []])), any = [...lib.values()].some(p => p.length);
+  if (!any) { setHTML('parts', `<h2 class="s">${tr('Partie ciała')}</h2><p class="last">${tr('Przypisz partie ciała ćwiczeniom w Ustawienia → Moje ćwiczenia, a tu zobaczysz, które partie trenujesz najczęściej.')}</p>`); return; }
+  const from = pd(today()); from.setDate(from.getDate() - 28); const cnt = {};
+  for (const s of L) { if (pd(s.date) < from) continue; for (const e of (s.exercises || [])) for (const p of (lib.get(key(e.name)) || [])) cnt[p] = (cnt[p] || 0) + e.sets.length; }
+  const usedParts = new Set([...lib.values()].flat()), mx = Math.max(1, ...Object.values(cnt));
+  const on = PARTS.filter(p => cnt[p[0]]).sort((a, b) => cnt[b[0]] - cnt[a[0]]), off = PARTS.filter(p => usedParts.has(p[0]) && !cnt[p[0]]);
+  setHTML('parts', `<h2 class="s">${tr('Partie ciała — ostatnie 4 tygodnie')}</h2><div class="parts">${on.map(p => `<div class="part"><span>${esc(tr(p[1]))}</span><i style="width:${Math.max(4, cnt[p[0]] / mx * 100)}%"></i><span>${cnt[p[0]]} ${pl(cnt[p[0]], 'seria', 'serie', 'serii')}</span></div>`).join('')}</div>${off.length ? `<p class="last">${tr('Bez treningu od 4 tygodni: {0}.', off.map(p => tr(p[1])).join(', '))}</p>` : ''}${!on.length ? `<p class="last">${tr('W ostatnich 4 tygodniach nie było ćwiczeń z przypisanymi partiami.')}</p>` : ''}`);
+}
 
 /* ---------- Android: przycisk wstecz ---------- */
 const CapApp = plug('App');
@@ -926,6 +1191,8 @@ CapApp?.addListener('backButton', () => {
   if (!$('sheet').hidden) { closeSheet(); return; }
   if (incoming && view === 'list') { incoming = null; renderList(); return; }
   if (view === 'edit') goBack($('back'));
+  else if (view === 'lib') show('set');
+  else if (view === 'plan') { const back = PE?.back; PE = null; show(back === 'list' ? 'list' : 'set'); }
   else if (view === 'stats' || view === 'set') show(draft ? 'edit' : 'list');
   else CapApp.exitApp();
 });

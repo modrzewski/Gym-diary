@@ -33,6 +33,7 @@
   const KEY = 'gymlog.sessions.v1';
   const DRAFT = 'gymlog.draft.v1';
   const PLANS = 'gymlog.plans.v1';
+  const EXL = 'gymlog.exlib.v1';
 
   function readJSON(k, fallback) {
     try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
@@ -42,6 +43,8 @@
     let list = readJSON(KEY, []);
     if (!Array.isArray(list)) list = [];
     let plans = readJSON(PLANS, []); if (!Array.isArray(plans)) plans = [];
+    let exl = readJSON(EXL, []); if (!Array.isArray(exl)) exl = [];
+    const saveExl = () => { try { localStorage.setItem(EXL, JSON.stringify(exl)); } catch (e) { throw new Error('Brak miejsca w pamięci telefonu'); } };
     const savePlans = () => { try { localStorage.setItem(PLANS, JSON.stringify(plans)); } catch (e) { throw new Error('Brak miejsca w pamięci telefonu'); } };
     const subs = new Set();
     const emit = () => subs.forEach(f => f(list.slice()));
@@ -75,6 +78,10 @@
       },
       // baza treningów (plany): { id, name, mode, cfg?, exercises: [{ name, note?, sets: liczba }] }
       listPlans() { return plans.slice(); },
+      // baza ćwiczeń: { k (nazwa małymi literami), name, type, note, parts: [], hidden }
+      listExercises() { return exl.slice(); },
+      async saveExercise(x) { const i = exl.findIndex(y => y.k === x.k); if (i < 0) exl.push(x); else exl[i] = x; saveExl(); },
+      async removeExercise(k) { exl = exl.filter(y => y.k !== k); saveExl(); },
       async savePlan(p) { const i = plans.findIndex(x => x.id === p.id); if (i < 0) plans.push(p); else plans[i] = p; savePlans(); },
       async removePlan(id) { plans = plans.filter(x => x.id !== id); savePlans(); },
       loadDraft() { return readJSON(DRAFT, null); },

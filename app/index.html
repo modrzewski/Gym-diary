@@ -116,6 +116,18 @@ select{font:inherit;font-size:16px;min-height:40px;border:1px solid var(--line);
 .runner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--red);color:#fff;border-radius:14px;padding:10px 12px 10px 16px;margin-top:8px}
 .runner.rdone{flex-wrap:wrap}.runner .rbtns{display:flex;gap:8px;width:100%}.runner .rbtns button{flex:1;min-height:48px}.runner .rbtns .sec{background:rgba(0,0,0,.25);color:#fff;border:1px solid rgba(255,255,255,.5)}
 .appver{text-align:center;color:var(--muted,#888);font-size:13px;margin:18px 0 6px}
+#stepbar{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;gap:6px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg)}
+#stepbar button{flex:1;min-height:48px;padding:0 4px;background:rgba(255,255,255,.14);color:inherit;font-size:17px}
+#stepbar .sok{flex:1.3;background:var(--red);color:#fff}#stepbar .su{font-size:13px;opacity:.75;min-width:30px;text-align:center}
+@media (prefers-color-scheme:dark){#stepbar{background:#2a2a2a;color:#fff}}
+.ind .pr{color:#b8860b;font-weight:700}
+.prow2{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--card);border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.prow2 .nm b{display:block}.prow2 .nm span{font-size:13px;color:var(--mut)}
+.prow2 .ctl{display:flex;gap:4px;align-items:center}.prow2 .ctl button{min-height:40px;min-width:40px;padding:0;background:var(--bg);border:1px solid var(--line)}
+.prow2 .ctl b{min-width:22px;text-align:center}
+.parts{display:grid;gap:6px;margin:8px 0}.part{display:grid;grid-template-columns:96px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:15px}
+.part i{display:block;height:12px;border-radius:6px;background:var(--blue)}.part span:last-child{color:var(--mut);text-align:right;font-size:14px}
+.prl{display:grid;gap:6px}.prl div{display:flex;justify-content:space-between;gap:10px;background:var(--card);border-radius:10px;padding:8px 12px;font-size:15px}.prl span{color:var(--mut);white-space:nowrap}
 .modeinfo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:8px 12px;margin:12px 0 4px;font-size:15px}
 .modeinfo span{flex:1 1 200px}.modeinfo .link{white-space:nowrap;margin-left:auto;color:var(--blue);font-weight:600;padding:0 4px;min-height:40px}
 .tline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;color:var(--mut);font-size:15px}.tline .link{color:var(--blue);font-weight:600;padding:0 4px;min-height:40px;white-space:nowrap}
@@ -249,10 +261,28 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 <div id="overall"></div>
 <div id="chartbox"></div>
 <div id="progs"></div>
+<div id="prs"></div>
+<div id="parts"></div>
 <p class="last">Jak to liczę: z każdego treningu biorę najlepszą serię ćwiczenia i przeliczam ją na szacowany ciężar maksymalny (wzór Epleya: ciężar × (1 + powtórzenia ÷ 30)); przy ćwiczeniach bez obciążenia liczę najwięcej powtórzeń. Tempo to trend z ostatnich 8 tygodni. Około 0,5% tygodniowo i więcej to dobry progres przy regularnych treningach — u zaawansowanych naturalnie bywa wolniej.</p>
 </section>
 
+<section id="v-lib" hidden>
+<div class="bar"><button class="ghost" id="lib-back">← Ustawienia</button></div>
+<h2 class="s">Moje ćwiczenia</h2>
+<p class="last">Wpisz ćwiczenia z góry, dodaj opis ustawień, zdjęcie maszyny i partie ciała. Potem wybierzesz je w każdym treningu i planie.</p>
+<button class="pri big" id="lib-new" style="width:100%">+ Nowe ćwiczenie</button>
+<input id="libq" type="search" autocomplete="off" placeholder="Szukaj ćwiczenia" aria-label="Szukaj ćwiczenia" style="margin-top:12px">
+<div class="chips" id="libf"></div>
+<div id="libl"></div>
+</section>
+
+<section id="v-plan" hidden>
+<div class="bar"><button class="ghost" id="pe-back">← Wróć</button><button class="ghost" id="pe-del">Usuń plan</button></div>
+<div id="pebox"></div>
+</section>
+
 <section id="v-set" hidden>
+<div id="setlinks"></div>
 <h2 class="s">Ustawienia treningu</h2>
 <div id="setbox"></div>
 <details>
@@ -274,6 +304,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 </section>
 </main>
 
+<div id="stepbar" hidden></div>
 <div id="flash" hidden role="status"></div>
 <div id="sheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="shead"><h3 id="sheet-title"></h3><button class="x" id="sheet-close" aria-label="Zamknij">×</button></div><div id="sheet-body"></div></div></div>
 <input type="file" id="ph-cam" accept="image/*" capture="environment" hidden>
