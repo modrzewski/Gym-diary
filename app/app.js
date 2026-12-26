@@ -59,9 +59,9 @@ const indHTML = (s, p, t) => { const r = cmp(s, p, t); return r ? `<span class="
 /* ---------- widoki ---------- */
 function show(v) {
   view = v; trackScreen(v);
-  for (const x of ['list', 'edit', 'stats']) $('v-' + x).hidden = x !== v;
-  $('tab-list').setAttribute('aria-current', v !== 'stats'); $('tab-stats').setAttribute('aria-current', v === 'stats');
-  if (v === 'edit') renderEdit(); else render();
+  for (const x of ['list', 'edit', 'stats', 'set']) $('v-' + x).hidden = x !== v;
+  $('tab-list').setAttribute('aria-current', v === 'list' || v === 'edit'); $('tab-stats').setAttribute('aria-current', v === 'stats'); $('tab-set').setAttribute('aria-current', v === 'set');
+  if (v === 'edit') renderEdit(); else if (v === 'set') renderSettings(); else render();
   window.scrollTo(0, 0);
 }
 function render() {
@@ -148,8 +148,13 @@ function renderEdit() {
   $('share').hidden = draft.isNew; $('saveplan').hidden = draft.isNew;
   $('dl-titles').innerHTML = titlesAll().map(t => `<option value="${esc(t)}">`).join('');
   $('dl-ex').innerHTML = [...new Set(sessions.flatMap(s => (s.exercises || []).map(e => e.name)))].map(t => `<option value="${esc(t)}">`).join('');
+  const hideT = draft.live && !draft.showTimes;
+  $('timebox').hidden = hideT; $('addex').hidden = !draft.exercises.length;
+  setHTML('timeline', hideT ? `<div class="tline"><span>${draft.date === today() ? tr('Dziś') : fmt(draft.date)}${draft.start ? ' · ' + tr('start {0}', draft.start) : ' · ' + tr('start zapisze się sam')}</span><button class="link" id="showtimes">${tr('Zmień')}</button></div>` : '');
   renderChips(); renderLoad(); renderForgot(); renderMode(); renderRunner(); renderRest(); tick();
-  setHTML('exs', draft.exercises.map(exHTML).join('') || tr('<p class="last">Dodaj pierwsze ćwiczenie poniżej albo wybierz tytuł, żeby wczytać ćwiczenia z poprzedniego razu.</p>'));
+  setHTML('exs', draft.exercises.map(exHTML).join('') || (draft.live
+    ? `<div class="guide"><b>${tr('Jak zacząć')}</b><ol><li>${tr('Dodaj ćwiczenia przyciskiem „+ Ćwiczenie” na dole.')}</li><li>${tr('Gdy zaczynasz, stuknij „Start treningu”.')}</li><li>${tr('Na koniec „Pauza”, a potem „Zakończ” — trening się zapisze.')}</li></ol></div>`
+    : tr('<p class="last">Dodaj pierwsze ćwiczenie poniżej albo wybierz tytuł, żeby wczytać ćwiczenia z poprzedniego razu.</p>')));
 }
 const FKEYS = ['data-w', 'data-r', 'data-name', 'data-note', 'data-cfg'];
 const fq = a => { let q = ''; if (a) for (const k of FKEYS) if (a.hasAttribute?.(k)) q = `[${k}="${a.getAttribute(k)}"]`; return q; };
@@ -231,6 +236,8 @@ $('v-edit').addEventListener('click', async ev => {
   if (d.photo != null) { const e = draft.exercises[+d.photo]; if (!e.name.trim()) { flash(tr('Najpierw wpisz nazwę ćwiczenia.')); return; } return openPhoto(e.name); }
   if (d.done != null) { const [i, j] = ij(d.done); return markDone(i, j); }
   if (d.mode) { setMode(d.mode); return; }
+  if (b.id === 'go-set') { show('set'); return; }
+  if (b.id === 'showtimes') { draft.showTimes = true; rerender(); $('f-date').focus(); return; }
   if (b.id === 'next') { const c = curPos(); if (c) markDone(c.i, c.j); return; }
   if (b.id === 'rnext') { const R = roundsCount(); addRound(R - 1); if (phase(draft) === 'run') startRest(draft.cfg.restRound, tr('Przerwa po rundzie {0}', R)); changed(); rerender(); const c = curPos(); if (c) $('ex-' + c.i)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   if (b.id === 'rfin') { save(); return; }
@@ -293,6 +300,7 @@ $('v-list').addEventListener('click', ev => {
 });
 $('tab-list').onclick = () => show(draft ? 'edit' : 'list');
 $('tab-stats').onclick = () => show('stats');
+$('tab-set').onclick = () => show('set');
 
 /* ---------- statystyki ---------- */
 const mon = d => { const x = new Date(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); x.setHours(0, 0, 0, 0); return x; };
@@ -425,7 +433,7 @@ function curPos() {
 function setMode(m) {
   draft.mode = m; prefs.mode = m; savePrefs();
   if (m === 'circuit') { const R = Math.max(1, roundsCount()); draft.exercises.forEach(e => { while (e.sets.length < R) e.sets.push({ w: '', r: '' }); }); }
-  changed(); rerender();
+  changed(); if (view === 'edit') rerender();
 }
 const selBox = (k, opts) => `<select data-cfg="${k}" aria-label="${k}">${opts.map(([v, l]) => `<option value="${v}"${+draft.cfg[k] === +v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 const restOpts = [30, 45, 60, 75, 90, 120, 150, 180, 240, 300].map(v => [v, mmss(v)]);
@@ -434,14 +442,39 @@ const pctOpts = [5, 10, 15, 20, 25, 30, 40, 50].map(v => [v, v + '%']);
 function renderMode() {
   const m = draft.mode || 'classic', c = draft.cfg || (draft.cfg = { ...prefs });
   for (const k in DEF_PREFS) if (c[k] == null) c[k] = DEF_PREFS[k];
-  setHTML('modes', `<button class="chip" data-mode="classic" aria-pressed="${m !== 'circuit'}">${tr('Klasyczny')}</button><button class="chip" data-mode="circuit" aria-pressed="${m === 'circuit'}">${tr('Obwód')}</button>`);
-  setHTML('cfg', m === 'circuit'
-    ? `<div class="cfg"><label>${tr('Przerwa po rundzie')} ${selBox('restRound', restOpts)}</label>
-<label>${tr('Ciężar w kolejnej rundzie')} <span class="pair">${selBox('wDir', dirOpts())}${+c.wDir ? selBox('wPct', pctOpts) : ''}</span></label>
-<label>${tr('Powtórzenia w kolejnej rundzie')} <span class="pair">${selBox('rDir', dirOpts())}${+c.rDir ? selBox('rPct', pctOpts) : ''}</span></label>
-<p class="last">${tr('To tylko propozycje — każdą wartość możesz zmienić w trakcie.')}</p></div>`
-    : `<div class="cfg"><label>${tr('Przerwa po serii')} ${selBox('restSet', restOpts)}</label><p class="last">${tr('Po każdej serii stuknij jej numer — ruszy minutnik przerwy.')}</p></div>`);
+  const pct = (d, p) => +d ? (+d > 0 ? '+' : '−') + p + '%' : tr('bez zmian');
+  const info = m === 'circuit'
+    ? `<b>${tr('Obwód')}</b> · ${tr('przerwa po rundzie')} ${mmss(c.restRound)} · ${tr('kolejna runda: ciężar {0}, powt. {1}', pct(c.wDir, c.wPct), pct(c.rDir, c.rPct))}`
+    : `<b>${tr('Klasyczny')}</b> · ${tr('przerwa po serii')} ${mmss(c.restSet)}`;
+  setHTML('modeinfo', `<div class="modeinfo"><span>${info}</span><button class="link" id="go-set">${tr('Ustawienia ›')}</button></div>`);
 }
+/* ---------- zakładka Ustawienia ---------- */
+const prefSel = (k, opts, val) => `<select data-pref="${k}" aria-label="${k}">${opts.map(([v, l]) => `<option value="${v}"${+val === +v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+function renderSettings() {
+  const P = prefs, m = P.mode === 'circuit' ? 'circuit' : 'classic';
+  const live = draft && draft.live && !draft.exercises.some(e => e.sets.some(x => x.done));
+  setHTML('setbox', `<div class="sgrp"><h3>${tr('Rodzaj treningu')}</h3><p class="last">${tr('Tak zacznie się każdy nowy trening.')}</p>
+<div class="mbig"><button data-pmode="classic" aria-pressed="${m === 'classic'}">${tr('Klasyczny')}<small>${tr('Serie jednego ćwiczenia, przerwa po każdej serii.')}</small></button><button data-pmode="circuit" aria-pressed="${m === 'circuit'}">${tr('Obwód')}<small>${tr('Stacja po stacji bez przerw, przerwa po całej rundzie.')}</small></button></div></div>
+<div class="sgrp"><h3>${tr('Klasyczny')}</h3><label>${tr('Przerwa po serii')} ${prefSel('restSet', restOpts, P.restSet)}</label></div>
+<div class="sgrp"><h3>${tr('Obwód')}</h3>
+<label>${tr('Przerwa po rundzie')} ${prefSel('restRound', restOpts, P.restRound)}</label>
+<label>${tr('Ciężar w kolejnej rundzie')} <span class="pair">${prefSel('wDir', dirOpts(), P.wDir)}${+P.wDir ? prefSel('wPct', pctOpts, P.wPct) : ''}</span></label>
+<label>${tr('Powtórzenia w kolejnej rundzie')} <span class="pair">${prefSel('rDir', dirOpts(), P.rDir)}${+P.rDir ? prefSel('rPct', pctOpts, P.rPct) : ''}</span></label>
+<p class="last">${tr('To tylko propozycje — każdą wartość możesz zmienić w trakcie.')}</p></div>
+${draft && draft.live ? `<p class="last">${live ? tr('Zmiany obejmą też trening, który masz otwarty.') : tr('Przerwy i propozycje obejmą też trwający trening. Rodzaj treningu zmieni się od następnego.')}</p>` : ''}`);
+}
+$('v-set').addEventListener('change', ev => {
+  const t = ev.target; if (!t.dataset.pref) return;
+  const k = t.dataset.pref, v = +t.value; prefs[k] = v; savePrefs();
+  if (draft && draft.cfg) { draft.cfg[k] = v; changed(); }
+  renderSettings();
+});
+$('v-set').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-pmode]'); if (!b) return;
+  const m = b.dataset.pmode; prefs.mode = m; savePrefs();
+  if (draft && draft.live && draft.mode !== m && !draft.exercises.some(e => e.sets.some(x => x.done))) setMode(m);
+  renderSettings();
+});
 function renderRunner() {
   const ph = phase(draft), c = draft.mode === 'circuit' && draft.live && ph !== 'ready' ? curPos() : null;
   if (!c) {
@@ -893,7 +926,7 @@ CapApp?.addListener('backButton', () => {
   if (!$('sheet').hidden) { closeSheet(); return; }
   if (incoming && view === 'list') { incoming = null; renderList(); return; }
   if (view === 'edit') goBack($('back'));
-  else if (view === 'stats') show(draft ? 'edit' : 'list');
+  else if (view === 'stats' || view === 'set') show(draft ? 'edit' : 'list');
   else CapApp.exitApp();
 });
 
@@ -955,7 +988,7 @@ CapApp?.addListener('resume', () => checkUpdate());
 
 /* ---------- język ---------- */
 const langBtn = () => { $('lang').textContent = I18N.lang === 'en' ? 'PL' : 'EN'; };
-$('lang').onclick = () => { I18N.set(I18N.lang === 'en' ? 'pl' : 'en'); langBtn(); track('lang_change', { lang: I18N.lang }); show(view); };
+$('lang').onclick = () => { I18N.set(I18N.lang === 'en' ? 'pl' : 'en'); langBtn(); track('lang_change', { lang: I18N.lang }); renderInstall(); show(view); };
 if (!native && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=' + (window.GD_VERSION || '0')).catch(() => {});
 if (!native) try { navigator.storage?.persist?.(); } catch {}
 const IOS_WEB = !native && /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
